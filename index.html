@@ -1,0 +1,3592 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>リズムうちランド ♪ しょうがっこう おんがくアプリ</title>
+
+  <style>
+    /* =====================================================================
+       スカイブルー＆ポップな音楽室デザインシステム
+       ===================================================================== */
+    :root {
+      --bg-top: #e6f6ff;
+      --bg-bottom: #cceeff;
+      --ink-navy: #1e3a5f;
+      --card-border: #9fd8f8;
+      --card-shadow: #b5e0fa;
+      --accent-sky: #0ea5e9;
+      --accent-yellow: #facc15;
+      --accent-coral: #fb7185;
+      --accent-mint: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+    }
+
+    body {
+      font-family: 'Hiragino Maru Gothic ProN', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Yu Gothic', 'Noto Sans JP', sans-serif;
+      color: var(--ink-navy);
+      background-color: var(--bg-top);
+      background-image:
+        radial-gradient(circle at 12% 14%, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0) 24%),
+        radial-gradient(circle at 88% 10%, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0) 26%),
+        radial-gradient(circle at 50% 90%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 35%),
+        linear-gradient(180deg, var(--bg-top) 0%, #d8f1ff 52%, var(--bg-bottom) 100%);
+      background-attachment: fixed;
+      user-select: none;
+      -webkit-user-select: none;
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+
+    /* 背景のほんのり雲と音符あしらい */
+    .sky-bg-decor {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+      opacity: 0.42;
+    }
+
+    /* 清潔感のある白＋やさしい水色枠線カード */
+    .sky-card {
+      background: linear-gradient(180deg, #ffffff 0%, #f8fdff 100%);
+      border: 2.5px solid var(--card-border);
+      box-shadow: 0 4px 0 var(--card-shadow), 0 8px 18px rgba(14, 116, 178, 0.08);
+    }
+
+    /* 共通ツールバー */
+    .sky-toolbar {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(6px);
+      border: 2.5px solid #96d4f7;
+      box-shadow: 0 3px 0 #b2dff8;
+    }
+
+    /* タイトルプレート */
+    .title-plate {
+      background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+      border: 3px solid #ffffff;
+      box-shadow: 0 4px 0 #0369a1, 0 6px 14px rgba(2, 132, 199, 0.25);
+    }
+
+    /* ぷっくりボタン */
+    .btn-pop {
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+      cursor: pointer;
+    }
+    .btn-pop:active:not(:disabled) {
+      transform: translateY(2px);
+    }
+    .btn-pop:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* 五線譜風のうすい背景ライン */
+    .staff-lines {
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 10px,
+        rgba(30, 58, 95, 0.11) 10px,
+        rgba(30, 58, 95, 0.11) 11.5px
+      );
+      background-size: 100% 58px;
+      background-position: 0 14px;
+      background-repeat: no-repeat;
+    }
+
+    /* 拍カードの状態スタイル */
+    .beat-slot {
+      transition: transform 0.08s ease, background-color 0.1s ease, border-color 0.1s ease, box-shadow 0.1s ease;
+    }
+    .beat-slot.is-active-beat {
+      background-color: #fef08a !important;
+      border-color: #f59e0b !important;
+      box-shadow: 0 0 0 3.5px rgba(250, 204, 21, 0.45), 0 5px 10px rgba(245, 158, 11, 0.22);
+      transform: translateY(-2px) scale(1.025);
+      z-index: 10;
+    }
+    .beat-slot.is-hit-flash {
+      background-color: #fde047 !important;
+      box-shadow: 0 0 0 5px rgba(251, 113, 133, 0.45);
+    }
+
+    /* 下部共通：大きく押しやすいリズムパッド */
+    .rhythm-pad {
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(circle at 35% 28%, #fffef5 0%, #fef08a 52%, #facc15 100%);
+      border: 5px solid #f59e0b;
+      box-shadow:
+        0 8px 0 #d97706,
+        0 12px 24px rgba(217, 119, 6, 0.28),
+        inset 0 5px 12px rgba(255, 255, 255, 0.92);
+      transition: transform 0.055s cubic-bezier(0.2, 0.8, 0.4, 1), box-shadow 0.055s ease;
+      touch-action: none;
+      cursor: pointer;
+    }
+    .rhythm-pad.is-pressed {
+      transform: translateY(6px) scale(0.96);
+      box-shadow:
+        0 2px 0 #d97706,
+        0 4px 10px rgba(217, 119, 6, 0.26),
+        inset 0 4px 12px rgba(245, 158, 11, 0.42);
+    }
+
+    /* 波紋エフェクト */
+    .pad-ripple {
+      position: absolute;
+      border-radius: 50%;
+      border: 5px solid rgba(251, 113, 133, 0.8);
+      background: rgba(255, 255, 255, 0.35);
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(0.2);
+      animation: rippleAnim 0.46s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes rippleAnim {
+      0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0.95; }
+      100% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
+    }
+
+    /* 音符パーティクル */
+    .note-spark {
+      position: absolute;
+      pointer-events: none;
+      font-weight: 800;
+      font-size: 1.45rem;
+      z-index: 30;
+      animation: sparkFly 0.68s cubic-bezier(0.2, 0.85, 0.3, 1) forwards;
+    }
+    @keyframes sparkFly {
+      0% { transform: translate(-50%, -50%) scale(0.6) rotate(0deg); opacity: 1; }
+      100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.25) rotate(var(--rot)); opacity: 0; }
+    }
+
+    /* 楽器アイコンの弾み */
+    .icon-jump {
+      animation: iconJumpAnim 0.22s cubic-bezier(0.25, 1.5, 0.5, 1);
+    }
+    @keyframes iconJumpAnim {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.2) rotate(-7deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    /* パッド周辺リアルタイム判定ポップアップ */
+    .pad-judge-float {
+      position: absolute;
+      left: 50%;
+      top: -10px;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 40;
+      white-space: nowrap;
+      animation: judgeFloatUp 0.72s cubic-bezier(0.2, 1.35, 0.4, 1) forwards;
+    }
+    @keyframes judgeFloatUp {
+      0% { transform: translate(-50%, 14px) scale(0.55); opacity: 0; }
+      28% { transform: translate(-50%, -8px) scale(1.12); opacity: 1; }
+      75% { transform: translate(-50%, -18px) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -32px) scale(0.94); opacity: 0; }
+    }
+
+    /* ポップインアニメ */
+    @keyframes popIn {
+      0% { transform: scale(0.6); opacity: 0; }
+      65% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in {
+      animation: popIn 0.25s cubic-bezier(0.2, 1.3, 0.4, 1) forwards;
+    }
+
+    /* はなまるスタンプ押しアニメ */
+    @keyframes stampHit {
+      0% { transform: scale(2.1) rotate(-20deg); opacity: 0; }
+      65% { transform: scale(0.92) rotate(-5deg); opacity: 1; }
+      100% { transform: scale(1) rotate(-7deg); opacity: 1; }
+    }
+    .hanamaru-anim {
+      animation: stampHit 0.52s cubic-bezier(0.2, 1.25, 0.4, 1) forwards;
+    }
+
+    /* カスタムテンポスライダー */
+    input[type="range"].tempo-range {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 9px;
+      border-radius: 999px;
+      background: #bae6fd;
+      outline: none;
+    }
+    input[type="range"].tempo-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #0ea5e9;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 5px rgba(2, 132, 199, 0.35);
+      cursor: pointer;
+    }
+    input[type="range"].tempo-range::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #0ea5e9;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 5px rgba(2, 132, 199, 0.35);
+      cursor: pointer;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* ナビキャラ（つき）の案内役：ドック左に小さく表示し、消したり出したりできる */
+    .navi-box { position: relative; flex-shrink: 0; width: 60px; }
+    .navi-img { width: 60px; height: 60px; object-fit: contain; display: block; filter: drop-shadow(0 2px 3px rgba(30, 58, 95, 0.18)); }
+    .navi-name { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); background: #0ea5e9; color: #ffffff; font-size: 10px; font-weight: 800; line-height: 1.6; padding: 0 8px; border-radius: 9999px; white-space: nowrap; }
+    .navi-close { position: absolute; top: -7px; left: -7px; width: 22px; height: 22px; border-radius: 9999px; background: #ffffff; border: 2px solid #7dd3fc; color: #0369a1; font-size: 12px; font-weight: 800; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 5px rgba(30, 58, 95, 0.18); padding: 0; z-index: 2; }
+    .navi-show { flex-shrink: 0; background: #ffffff; border: 2px solid #7dd3fc; color: #0369a1; border-radius: 9999px; padding: 6px 12px; font-size: 12px; font-weight: 800; cursor: pointer; box-shadow: 0 2px 6px rgba(30, 58, 95, 0.12); white-space: nowrap; }
+    /* 今回追加したレイアウト用クラスの補完（Tailwind回収分に無いため） */
+    .min-w-0 { min-width: 0px; }
+  </style>
+  <!-- Tailwindが生成するCSSを回収して埋め込み（外部読み込みなし） -->
+  <style id="tailwind-embedded">
+*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }
+::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }
+/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}
+::after,::before{--tw-content:''}
+:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}
+body{margin:0;line-height:inherit}
+hr{height:0;color:inherit;border-top-width:1px}
+abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}
+h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}
+a{color:inherit;text-decoration:inherit}
+b,strong{font-weight:bolder}
+code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}
+small{font-size:80%}
+sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}
+sub{bottom:-.25em}
+sup{top:-.5em}
+table{text-indent:0;border-color:inherit;border-collapse:collapse}
+button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}
+button,select{text-transform:none}
+button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}
+:-moz-focusring{outline:auto}
+:-moz-ui-invalid{box-shadow:none}
+progress{vertical-align:baseline}
+::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}
+[type=search]{-webkit-appearance:textfield;outline-offset:-2px}
+::-webkit-search-decoration{-webkit-appearance:none}
+::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}
+summary{display:list-item}
+blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}
+fieldset{margin:0;padding:0}
+legend{padding:0}
+menu,ol,ul{list-style:none;margin:0;padding:0}
+dialog{padding:0}
+textarea{resize:vertical}
+input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}
+[role=button],button{cursor:pointer}
+:disabled{cursor:default}
+audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}
+img,video{max-width:100%;height:auto}
+[hidden]:where(:not([hidden=until-found])){display:none}
+.pointer-events-none{pointer-events:none}
+.fixed{position:fixed}
+.absolute{position:absolute}
+.relative{position:relative}
+.inset-0{inset:0px}
+.bottom-4{bottom:1rem}
+.left-1\/2{left:50%}
+.-right-1{right:-0.25rem}
+.-top-2{top:-0.5rem}
+.left-1{left:0.25rem}
+.top-0{top:0px}
+.-top-2\.5{top:-0.625rem}
+.right-1\.5{right:0.375rem}
+.z-10{z-index:10}
+.z-20{z-index:20}
+.z-50{z-index:50}
+.z-\[60\]{z-index:60}
+.order-1{order:1}
+.order-2{order:2}
+.order-3{order:3}
+.col-span-1{grid-column:span 1 / span 1}
+.col-span-2{grid-column:span 2 / span 2}
+.mx-auto{margin-left:auto;margin-right:auto}
+.my-0\.5{margin-top:0.125rem;margin-bottom:0.125rem}
+.my-2{margin-top:0.5rem;margin-bottom:0.5rem}
+.my-2\.5{margin-top:0.625rem;margin-bottom:0.625rem}
+.mb-1{margin-bottom:0.25rem}
+.mb-4{margin-bottom:1rem}
+.ml-auto{margin-left:auto}
+.mr-0\.5{margin-right:0.125rem}
+.mt-0\.5{margin-top:0.125rem}
+.mt-1{margin-top:0.25rem}
+.mt-3{margin-top:0.75rem}
+.inline-block{display:inline-block}
+.flex{display:flex}
+.inline-flex{display:inline-flex}
+.grid{display:grid}
+.hidden{display:none}
+.h-16{height:4rem}
+.h-24{height:6rem}
+.h-3{height:0.75rem}
+.h-full{height:100%}
+.h-11{height:2.75rem}
+.h-5{height:1.25rem}
+.h-6{height:1.5rem}
+.h-9{height:2.25rem}
+.h-32{height:8rem}
+.min-h-\[168px\]{min-height:168px}
+.min-h-\[40px\]{min-height:40px}
+.min-h-screen{min-height:100vh}
+.min-h-\[100px\]{min-height:100px}
+.min-h-\[76px\]{min-height:76px}
+.min-h-\[78px\]{min-height:78px}
+.w-16{width:4rem}
+.w-3\.5{width:0.875rem}
+.w-7{width:1.75rem}
+.w-\[56px\]{width:56px}
+.w-full{width:100%}
+.w-11{width:2.75rem}
+.w-14{width:3.5rem}
+.w-5{width:1.25rem}
+.w-6{width:1.5rem}
+.w-9{width:2.25rem}
+.w-32{width:8rem}
+.min-w-\[156px\]{min-width:156px}
+.min-w-\[200px\]{min-width:200px}
+.min-w-\[76px\]{min-width:76px}
+.max-w-2xl{max-width:42rem}
+.max-w-3xl{max-width:48rem}
+.max-w-6xl{max-width:72rem}
+.max-w-\[260px\]{max-width:260px}
+.max-w-md{max-width:28rem}
+.max-w-xl{max-width:36rem}
+.flex-1{flex:1 1 0%}
+.flex-shrink-0{flex-shrink:0}
+.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
+.scale-110{--tw-scale-x:1.1;--tw-scale-y:1.1;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
+.scale-125{--tw-scale-x:1.25;--tw-scale-y:1.25;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
+.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}
+.grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}
+.grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}
+.flex-col{flex-direction:column}
+.flex-wrap{flex-wrap:wrap}
+.flex-nowrap{flex-wrap:nowrap}
+.items-start{align-items:flex-start}
+.items-center{align-items:center}
+.items-stretch{align-items:stretch}
+.justify-center{justify-content:center}
+.justify-between{justify-content:space-between}
+.gap-1{gap:0.25rem}
+.gap-1\.5{gap:0.375rem}
+.gap-2{gap:0.5rem}
+.gap-2\.5{gap:0.625rem}
+.gap-3{gap:0.75rem}
+.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}
+.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}
+.overflow-hidden{overflow:hidden}
+.overflow-x-auto{overflow-x:auto}
+.whitespace-nowrap{white-space:nowrap}
+.rounded{border-radius:0.25rem}
+.rounded-2xl{border-radius:1rem}
+.rounded-3xl{border-radius:1.5rem}
+.rounded-\[999px\]{border-radius:999px}
+.rounded-full{border-radius:9999px}
+.rounded-lg{border-radius:0.5rem}
+.rounded-xl{border-radius:0.75rem}
+.rounded-md{border-radius:0.375rem}
+.border{border-width:1px}
+.border-2{border-width:2px}
+.border-b-4{border-bottom-width:4px}
+.border-t{border-top-width:1px}
+.border-t-2{border-top-width:2px}
+.border-r-4{border-right-width:4px}
+.border-double{border-style:double}
+.border-\[\#1e3a5f\]{--tw-border-opacity:1;border-color:rgb(30 58 95 / var(--tw-border-opacity, 1))}
+.border-amber-300{--tw-border-opacity:1;border-color:rgb(252 211 77 / var(--tw-border-opacity, 1))}
+.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}
+.border-emerald-700{--tw-border-opacity:1;border-color:rgb(4 120 87 / var(--tw-border-opacity, 1))}
+.border-rose-200{--tw-border-opacity:1;border-color:rgb(254 205 211 / var(--tw-border-opacity, 1))}
+.border-rose-300{--tw-border-opacity:1;border-color:rgb(253 164 175 / var(--tw-border-opacity, 1))}
+.border-rose-700{--tw-border-opacity:1;border-color:rgb(190 18 60 / var(--tw-border-opacity, 1))}
+.border-sky-100{--tw-border-opacity:1;border-color:rgb(224 242 254 / var(--tw-border-opacity, 1))}
+.border-sky-200{--tw-border-opacity:1;border-color:rgb(186 230 253 / var(--tw-border-opacity, 1))}
+.border-sky-300{--tw-border-opacity:1;border-color:rgb(125 211 252 / var(--tw-border-opacity, 1))}
+.border-sky-600{--tw-border-opacity:1;border-color:rgb(2 132 199 / var(--tw-border-opacity, 1))}
+.border-sky-700{--tw-border-opacity:1;border-color:rgb(3 105 161 / var(--tw-border-opacity, 1))}
+.border-amber-500{--tw-border-opacity:1;border-color:rgb(245 158 11 / var(--tw-border-opacity, 1))}
+.border-emerald-600{--tw-border-opacity:1;border-color:rgb(5 150 105 / var(--tw-border-opacity, 1))}
+.border-rose-600{--tw-border-opacity:1;border-color:rgb(225 29 72 / var(--tw-border-opacity, 1))}
+.border-sky-500{--tw-border-opacity:1;border-color:rgb(14 165 233 / var(--tw-border-opacity, 1))}
+.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}
+.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}
+.border-indigo-600{--tw-border-opacity:1;border-color:rgb(79 70 229 / var(--tw-border-opacity, 1))}
+.border-amber-400{--tw-border-opacity:1;border-color:rgb(251 191 36 / var(--tw-border-opacity, 1))}
+.border-emerald-300{--tw-border-opacity:1;border-color:rgb(110 231 183 / var(--tw-border-opacity, 1))}
+.border-sky-400{--tw-border-opacity:1;border-color:rgb(56 189 248 / var(--tw-border-opacity, 1))}
+.bg-\[\#1e3a5f\]\/45{background-color:rgb(30 58 95 / 0.45)}
+.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}
+.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}
+.bg-rose-500{--tw-bg-opacity:1;background-color:rgb(244 63 94 / var(--tw-bg-opacity, 1))}
+.bg-sky-100{--tw-bg-opacity:1;background-color:rgb(224 242 254 / var(--tw-bg-opacity, 1))}
+.bg-sky-50{--tw-bg-opacity:1;background-color:rgb(240 249 255 / var(--tw-bg-opacity, 1))}
+.bg-sky-50\/90{background-color:rgb(240 249 255 / 0.9)}
+.bg-sky-500{--tw-bg-opacity:1;background-color:rgb(14 165 233 / var(--tw-bg-opacity, 1))}
+.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}
+.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}
+.bg-white\/95{background-color:rgb(255 255 255 / 0.95)}
+.bg-slate-600{--tw-bg-opacity:1;background-color:rgb(71 85 105 / var(--tw-bg-opacity, 1))}
+.bg-\[\#1e3a5f\]{--tw-bg-opacity:1;background-color:rgb(30 58 95 / var(--tw-bg-opacity, 1))}
+.bg-indigo-500{--tw-bg-opacity:1;background-color:rgb(99 102 241 / var(--tw-bg-opacity, 1))}
+.bg-amber-200{--tw-bg-opacity:1;background-color:rgb(253 230 138 / var(--tw-bg-opacity, 1))}
+.bg-amber-300{--tw-bg-opacity:1;background-color:rgb(252 211 77 / var(--tw-bg-opacity, 1))}
+.bg-emerald-100{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}
+.bg-emerald-50\/40{background-color:rgb(236 253 245 / 0.4)}
+.bg-sky-400{--tw-bg-opacity:1;background-color:rgb(56 189 248 / var(--tw-bg-opacity, 1))}
+.bg-sky-50\/50{background-color:rgb(240 249 255 / 0.5)}
+.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}
+.from-sky-400{--tw-gradient-from:#38bdf8 var(--tw-gradient-from-position);--tw-gradient-to:rgb(56 189 248 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}
+.from-rose-400{--tw-gradient-from:#fb7185 var(--tw-gradient-from-position);--tw-gradient-to:rgb(251 113 133 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}
+.to-sky-500{--tw-gradient-to:#0ea5e9 var(--tw-gradient-to-position)}
+.to-amber-400{--tw-gradient-to:#fbbf24 var(--tw-gradient-to-position)}
+.p-0\.5{padding:0.125rem}
+.p-2{padding:0.5rem}
+.p-2\.5{padding:0.625rem}
+.p-3{padding:0.75rem}
+.p-4{padding:1rem}
+.p-5{padding:1.25rem}
+.px-1{padding-left:0.25rem;padding-right:0.25rem}
+.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}
+.px-2{padding-left:0.5rem;padding-right:0.5rem}
+.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}
+.px-3{padding-left:0.75rem;padding-right:0.75rem}
+.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}
+.px-4{padding-left:1rem;padding-right:1rem}
+.px-6{padding-left:1.5rem;padding-right:1.5rem}
+.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}
+.py-1{padding-top:0.25rem;padding-bottom:0.25rem}
+.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}
+.py-2{padding-top:0.5rem;padding-bottom:0.5rem}
+.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}
+.py-3{padding-top:0.75rem;padding-bottom:0.75rem}
+.px-0\.5{padding-left:0.125rem;padding-right:0.125rem}
+.pb-1\.5{padding-bottom:0.375rem}
+.pb-2{padding-bottom:0.5rem}
+.pb-3{padding-bottom:0.75rem}
+.pt-1\.5{padding-top:0.375rem}
+.pt-2{padding-top:0.5rem}
+.pr-2{padding-right:0.5rem}
+.pt-3\.5{padding-top:0.875rem}
+.pt-1{padding-top:0.25rem}
+.text-left{text-align:left}
+.text-center{text-align:center}
+.text-right{text-align:right}
+.text-2xl{font-size:1.5rem;line-height:2rem}
+.text-3xl{font-size:1.875rem;line-height:2.25rem}
+.text-6xl{font-size:3.75rem;line-height:1}
+.text-\[10px\]{font-size:10px}
+.text-\[11px\]{font-size:11px}
+.text-lg{font-size:1.125rem;line-height:1.75rem}
+.text-sm{font-size:0.875rem;line-height:1.25rem}
+.text-xl{font-size:1.25rem;line-height:1.75rem}
+.text-xs{font-size:0.75rem;line-height:1rem}
+.text-base{font-size:1rem;line-height:1.5rem}
+.font-bold{font-weight:700}
+.font-extrabold{font-weight:800}
+.leading-none{line-height:1}
+.leading-snug{line-height:1.375}
+.leading-tight{line-height:1.25}
+.tracking-wide{letter-spacing:0.025em}
+.text-\[\#1e3a5f\]{--tw-text-opacity:1;color:rgb(30 58 95 / var(--tw-text-opacity, 1))}
+.text-amber-500{--tw-text-opacity:1;color:rgb(245 158 11 / var(--tw-text-opacity, 1))}
+.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}
+.text-emerald-500{--tw-text-opacity:1;color:rgb(16 185 129 / var(--tw-text-opacity, 1))}
+.text-emerald-900{--tw-text-opacity:1;color:rgb(6 78 59 / var(--tw-text-opacity, 1))}
+.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}
+.text-sky-100{--tw-text-opacity:1;color:rgb(224 242 254 / var(--tw-text-opacity, 1))}
+.text-sky-500{--tw-text-opacity:1;color:rgb(14 165 233 / var(--tw-text-opacity, 1))}
+.text-sky-600{--tw-text-opacity:1;color:rgb(2 132 199 / var(--tw-text-opacity, 1))}
+.text-sky-700{--tw-text-opacity:1;color:rgb(3 105 161 / var(--tw-text-opacity, 1))}
+.text-sky-800{--tw-text-opacity:1;color:rgb(7 89 133 / var(--tw-text-opacity, 1))}
+.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}
+.text-sky-400{--tw-text-opacity:1;color:rgb(56 189 248 / var(--tw-text-opacity, 1))}
+.text-rose-500{--tw-text-opacity:1;color:rgb(244 63 94 / var(--tw-text-opacity, 1))}
+.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105 / var(--tw-text-opacity, 1))}
+.shadow-inner{--tw-shadow:inset 0 2px 4px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:inset 0 2px 4px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}
+.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}
+.shadow{--tw-shadow:0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color), 0 1px 2px -1px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}
+.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}
+.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}
+.backdrop-blur-\[2px\]{--tw-backdrop-blur:blur(2px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}
+.hover\:border-sky-400:hover{--tw-border-opacity:1;border-color:rgb(56 189 248 / var(--tw-border-opacity, 1))}
+.hover\:bg-amber-50:hover{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}
+.hover\:bg-emerald-600:hover{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}
+.hover\:bg-rose-50:hover{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}
+.hover\:bg-rose-600:hover{--tw-bg-opacity:1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}
+.hover\:bg-sky-50:hover{--tw-bg-opacity:1;background-color:rgb(240 249 255 / var(--tw-bg-opacity, 1))}
+.hover\:bg-sky-600:hover{--tw-bg-opacity:1;background-color:rgb(2 132 199 / var(--tw-bg-opacity, 1))}
+.hover\:bg-emerald-50:hover{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}
+.hover\:bg-sky-100:hover{--tw-bg-opacity:1;background-color:rgb(224 242 254 / var(--tw-bg-opacity, 1))}
+.hover\:bg-slate-50:hover{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}
+.hover\:bg-white\/70:hover{background-color:rgb(255 255 255 / 0.7)}
+.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}
+@media (min-width: 640px){.sm\:inline{display:inline}.sm\:h-20{height:5rem}.sm\:h-28{height:7rem}.sm\:h-10{height:2.5rem}.sm\:h-9{height:2.25rem}.sm\:min-h-\[84px\]{min-height:84px}.sm\:min-h-\[86px\]{min-height:86px}.sm\:w-20{width:5rem}.sm\:w-10{width:2.5rem}.sm\:w-16{width:4rem}.sm\:w-7{width:1.75rem}.sm\:w-9{width:2.25rem}.sm\:flex-initial{flex:0 1 auto}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:gap-3{gap:0.75rem}.sm\:gap-2{gap:0.5rem}.sm\:border-r-2{border-right-width:2px}.sm\:p-3{padding:0.75rem}.sm\:p-3\.5{padding:0.875rem}.sm\:p-4{padding:1rem}.sm\:p-6{padding:1.5rem}.sm\:px-3{padding-left:0.75rem;padding-right:0.75rem}.sm\:px-4{padding-left:1rem;padding-right:1rem}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem}.sm\:py-3{padding-top:0.75rem;padding-bottom:0.75rem}.sm\:pr-2{padding-right:0.5rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-7xl{font-size:4.5rem;line-height:1}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem}.sm\:text-xs{font-size:0.75rem;line-height:1rem}.sm\:text-\[11px\]{font-size:11px}}
+@media (min-width: 768px){.md\:order-1{order:1}.md\:order-2{order:2}.md\:col-span-4{grid-column:span 4 / span 4}.md\:hidden{display:none}.md\:max-w-\[250px\]{max-width:250px}.md\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}.md\:flex-row{flex-direction:row}.md\:flex-col{flex-direction:column}.md\:items-start{align-items:flex-start}.md\:items-center{align-items:center}.md\:justify-end{justify-content:flex-end}.md\:justify-between{justify-content:space-between}}
+@media (min-width: 1280px){.xl\:ml-auto{margin-left:auto}.xl\:flex-row{flex-direction:row}.xl\:items-center{align-items:center}.xl\:justify-end{justify-content:flex-end}.xl\:border-t-0{border-top-width:0px}.xl\:pt-0{padding-top:0px}}
+.h-10{height:2.5rem}
+.w-10{width:2.5rem}
+.resize{resize:both}
+.border-emerald-400{--tw-border-opacity:1;border-color:rgb(52 211 153 / var(--tw-border-opacity, 1))}
+.border-rose-400{--tw-border-opacity:1;border-color:rgb(251 113 133 / var(--tw-border-opacity, 1))}
+.bg-emerald-50\/50{background-color:rgb(236 253 245 / 0.5)}
+.bg-rose-50\/50{background-color:rgb(255 241 242 / 0.5)}
+.bg-sky-50\/80{background-color:rgb(240 249 255 / 0.8)}
+@media (min-width: 640px){.sm\:inline{display:inline}.sm\:h-20{height:5rem}.sm\:h-28{height:7rem}.sm\:min-h-\[84px\]{min-height:84px}.sm\:min-h-\[86px\]{min-height:86px}.sm\:w-20{width:5rem}.sm\:w-7{width:1.75rem}.sm\:flex-initial{flex:0 1 auto}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:gap-2{gap:0.5rem}.sm\:gap-3{gap:0.75rem}.sm\:border-r-2{border-right-width:2px}.sm\:p-3{padding:0.75rem}.sm\:p-3\.5{padding:0.875rem}.sm\:p-4{padding:1rem}.sm\:p-6{padding:1.5rem}.sm\:px-3{padding-left:0.75rem;padding-right:0.75rem}.sm\:px-4{padding-left:1rem;padding-right:1rem}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem}.sm\:py-3{padding-top:0.75rem;padding-bottom:0.75rem}.sm\:pr-2{padding-right:0.5rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-7xl{font-size:4.5rem;line-height:1}.sm\:text-\[11px\]{font-size:11px}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem}.sm\:text-xs{font-size:0.75rem;line-height:1rem}}
+  </style>
+</head>
+<body class="min-h-screen flex flex-col relative">
+
+  <!-- 背景のやさしい雲と音符イラスト -->
+  <div class="sky-bg-decor" aria-hidden="true">
+    <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+      <!-- ふわふわ雲 -->
+      <g fill="#ffffff">
+        <path d="M90 130 C90 105 115 90 140 96 C152 72 192 70 208 94 C232 92 252 110 248 134 C246 150 230 158 210 158 L112 158 C95 158 86 146 90 130 Z"/>
+        <path d="M1160 110 C1160 88 1184 74 1208 80 C1222 56 1264 56 1280 82 C1304 80 1324 98 1320 120 C1316 138 1298 144 1278 144 L1182 144 C1164 144 1156 130 1160 110 Z"/>
+        <path d="M580 780 C580 758 606 742 630 748 C646 722 690 722 708 750 C734 748 756 766 752 790 C748 808 730 816 708 816 L604 816 C586 816 576 802 580 780 Z"/>
+        <path d="M1220 710 C1220 692 1240 680 1260 685 C1272 666 1306 666 1318 688 C1338 686 1354 700 1350 718 C1346 734 1332 740 1314 740 L1238 740 C1224 740 1216 728 1220 710 Z"/>
+      </g>
+      <!-- うすい水色の音符あしらい -->
+      <g fill="#7dd3fc" opacity="0.55" font-size="48" font-weight="800">
+        <text x="60" y="420" transform="rotate(-12 60 420)">♪</text>
+        <text x="1350" y="340" transform="rotate(14 1350 340)">♫</text>
+        <text x="140" y="760" transform="rotate(10 140 760)">♩</text>
+        <text x="1320" y="570" transform="rotate(-10 1320 570)">♪</text>
+        <text x="720" y="95" transform="rotate(8 720 95)">♫</text>
+      </g>
+    </svg>
+  </div>
+
+  <!-- 紙吹雪エフェクト用フルスクリーンキャンバス -->
+  <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-[60] hidden"></canvas>
+
+  <!-- ===================================================================
+       1. 共通ヘッダー：タイトル＆3モード切替タブ
+       =================================================================== -->
+  <header class="w-full max-w-6xl mx-auto px-2.5 sm:px-4 pt-2 pb-1.5 relative z-10">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+      <!-- スカイブルータイトルプレート -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="title-plate rounded-2xl px-3.5 py-1.5 flex items-center gap-2.5 text-white">
+          <span class="text-2xl leading-none" aria-hidden="true">🎵</span>
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-wide leading-tight">リズムうちランド</h1>
+            <p class="text-[11px] text-sky-100 font-bold leading-none mt-0.5">しょうがっこう おんがく リズムがくしゅう</p>
+          </div>
+        </div>
+        <!-- スマホ用オーディオ確認ボタン -->
+        <button id="btnAudioCheck" type="button"
+          class="md:hidden btn-pop text-xs bg-white border-2 border-sky-300 text-[#1e3a5f] font-extrabold px-2.5 py-1.5 rounded-xl shadow-sm">
+          🔊 おとをだす
+        </button>
+      </div>
+
+      <!-- 3モード切替タブ -->
+      <nav class="grid grid-cols-3 gap-2 flex-1 max-w-2xl" aria-label="がくしゅうモード">
+        <button id="tabFree" type="button" data-mode="free"
+          class="mode-tab btn-pop rounded-2xl py-2 px-2 sm:px-3 font-extrabold text-xs sm:text-base flex items-center justify-center gap-1.5 border-2 border-b-4">
+          <span class="text-lg sm:text-xl">🥁</span>
+          <span>ためす・つくる</span>
+        </button>
+        <button id="tabEcho" type="button" data-mode="echo"
+          class="mode-tab btn-pop rounded-2xl py-2 px-2 sm:px-3 font-extrabold text-xs sm:text-base flex items-center justify-center gap-1.5 border-2 border-b-4">
+          <span class="text-lg sm:text-xl">🦜</span>
+          <span>まねする</span>
+        </button>
+        <button id="tabSong" type="button" data-mode="song"
+          class="mode-tab btn-pop rounded-2xl py-2 px-2 sm:px-3 font-extrabold text-xs sm:text-base flex items-center justify-center gap-1.5 border-2 border-b-4">
+          <span class="text-lg sm:text-xl">🎼</span>
+          <span>あわせる</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===================================================================
+       2. 共通ツールバー（5種類の楽器・テンポ＆プリセット・リズムことばON/OFF）
+       =================================================================== -->
+  <section class="w-full max-w-6xl mx-auto px-2.5 sm:px-4 pb-2 relative z-10">
+    <div class="sky-toolbar rounded-2xl px-2.5 py-1.5 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-2">
+      <!-- 楽器えらび（5種類） -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+        <span class="text-xs font-extrabold text-[#1e3a5f] whitespace-nowrap hidden sm:inline">がっき：</span>
+        <div id="instrumentBar" class="flex items-center gap-1.5 flex-nowrap"></div>
+      </div>
+
+      <!-- テンポ（60〜120 BPM＋ゆっくり75／ふつう95／はやい115）＆リズムことばスイッチ -->
+      <div class="flex flex-wrap items-center justify-between xl:justify-end gap-2 pt-1.5 xl:pt-0 border-t xl:border-t-0 border-sky-200">
+        <div class="flex flex-wrap items-center gap-1.5 bg-sky-50/90 border-2 border-sky-200 rounded-xl px-2.5 py-1 flex-1 sm:flex-initial">
+          <div class="flex items-center gap-1.5 min-w-[156px] flex-1 sm:flex-initial">
+            <span class="text-xs font-extrabold text-[#1e3a5f] whitespace-nowrap">はやさ</span>
+            <input id="tempoSlider" type="range" min="60" max="120" step="1" value="95" class="tempo-range flex-1 min-w-[76px]" aria-label="テンポちょうせい">
+            <span id="tempoBadge" class="text-xs font-extrabold text-sky-700 w-[56px] text-right whitespace-nowrap">95 BPM</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button type="button" data-bpm="75" class="tempo-preset btn-pop px-2 py-0.5 rounded-lg border text-[11px] font-extrabold">🐢 ゆっくり</button>
+            <button type="button" data-bpm="95" class="tempo-preset btn-pop px-2 py-0.5 rounded-lg border text-[11px] font-extrabold">🚶 ふつう</button>
+            <button type="button" data-bpm="115" class="tempo-preset btn-pop px-2 py-0.5 rounded-lg border text-[11px] font-extrabold">🐇 はやい</button>
+          </div>
+        </div>
+
+        <button id="btnSyllables" type="button"
+          class="btn-pop px-3 py-1.5 rounded-xl border-2 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+          <span>💬</span>
+          <span id="btnSyllablesLabel">リズムことば：ON</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================
+       3. メイン学習エリア（3モード統一の3段画面構成）
+          段1：上部コントロールバー
+          段2：中央スコアカード（2小節×2段統一デザイン）
+          段3：下部の大きなリズムパッド＆リアルタイム判定エリア
+       =================================================================== -->
+  <main class="w-full max-w-6xl mx-auto px-2.5 sm:px-4 pb-3 flex-1 flex flex-col gap-2 relative z-10">
+
+    <!-- ===============================================================
+         モード1：ためす・つくる（4小節対応＆あわせると完全統一レイアウト）
+         =============================================================== -->
+    <div id="viewFree" class="mode-view flex-1 flex flex-col gap-2">
+      <!-- 段1：上部コントロールバー -->
+      <div class="sky-card rounded-2xl px-3 py-2 flex flex-col gap-2">
+        <!-- 上行：小節数切替＋プリセットボタン＋スタート／ストップ -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <!-- 小節数切替（1 / 2 / 4しょうせつ） -->
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-extrabold text-[#1e3a5f] whitespace-nowrap">ながさ：</span>
+            <div class="flex bg-sky-100 p-0.5 rounded-xl border-2 border-sky-200">
+              <button id="btnMakerBars1" type="button" data-bars="1" class="maker-bars-btn btn-pop px-2.5 py-1 rounded-lg text-xs font-extrabold">1しょうせつ</button>
+              <button id="btnMakerBars2" type="button" data-bars="2" class="maker-bars-btn btn-pop px-2.5 py-1 rounded-lg text-xs font-extrabold">2しょうせつ</button>
+              <button id="btnMakerBars4" type="button" data-bars="4" class="maker-bars-btn btn-pop px-2.5 py-1 rounded-lg text-xs font-extrabold">4しょうせつ</button>
+            </div>
+          </div>
+
+          <!-- プリセットパターン＆クリア -->
+          <div class="flex flex-wrap items-center gap-1">
+            <span class="text-xs font-extrabold text-sky-700 mr-0.5 hidden sm:inline">おてほん：</span>
+            <button type="button" data-preset="march" class="maker-preset btn-pop bg-white hover:bg-sky-50 border-2 border-sky-200 text-[#1e3a5f] font-extrabold text-xs px-2.5 py-1 rounded-xl">🥁 マーチ</button>
+            <button type="button" data-preset="skip" class="maker-preset btn-pop bg-white hover:bg-amber-50 border-2 border-amber-300 text-[#1e3a5f] font-extrabold text-xs px-2.5 py-1 rounded-xl">🐇 スキップ</button>
+            <button type="button" data-preset="matsuri" class="maker-preset btn-pop bg-white hover:bg-rose-50 border-2 border-rose-200 text-[#1e3a5f] font-extrabold text-xs px-2.5 py-1 rounded-xl">🏮 おまつり</button>
+            <button type="button" data-preset="random" class="maker-preset btn-pop bg-sky-500 hover:bg-sky-600 border-2 border-sky-600 text-white font-extrabold text-xs px-2.5 py-1 rounded-xl">🎲 ランダム</button>
+            <button id="btnMakerClear" type="button" class="btn-pop bg-white hover:bg-rose-50 border-2 border-rose-300 text-rose-600 font-extrabold text-xs px-2.5 py-1 rounded-xl">🧹 クリア</button>
+          </div>
+        </div>
+
+        <!-- 下行：音符パレット（ブラシ）＋再生オプション（おてほん／メトロノーム／ループ）＋スタート／ストップ -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-sky-100">
+          <!-- 音符ブラシパレット -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs font-extrabold text-[#1e3a5f] whitespace-nowrap">おんぷ：</span>
+            <div id="makerBrushBar" class="flex flex-wrap items-center gap-1.5"></div>
+          </div>
+
+          <!-- 再生オプション＆スタート／ストップ -->
+          <div class="flex flex-wrap items-center gap-1.5 ml-auto">
+            <button id="btnMakerGuide" type="button" class="btn-pop px-2.5 py-1.5 rounded-xl border-2 text-xs font-extrabold"></button>
+            <button id="btnMakerMetro" type="button" class="btn-pop px-2.5 py-1.5 rounded-xl border-2 text-xs font-extrabold"></button>
+            <button id="btnMakerLoop" type="button" class="btn-pop px-2.5 py-1.5 rounded-xl border-2 text-xs font-extrabold"></button>
+            <button id="btnMakerStart" type="button"
+              class="btn-pop bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-xs sm:text-sm px-4 py-1.5 rounded-xl border-b-4 border-emerald-700 shadow-sm flex items-center gap-1">
+              <span>▶️</span><span>スタート</span>
+            </button>
+            <button id="btnMakerStop" type="button"
+              class="hidden btn-pop bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-xs sm:text-sm px-4 py-1.5 rounded-xl border-b-4 border-rose-700 shadow-sm flex items-center gap-1">
+              <span>⏹️</span><span>ストップ</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 段2：中央スコアカード（あわせると完全同一デザイン・2小節×2段） -->
+      <div class="sky-card rounded-3xl p-2.5 sm:p-3.5 flex-1 flex flex-col justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div class="flex items-center gap-2">
+            <span class="text-sm sm:text-base font-extrabold text-[#1e3a5f]">🎨 じぶんだけの リズムがくふ</span>
+            <span id="makerHintText" class="text-[11px] sm:text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2.5 py-0.5 rounded-full">
+              おんぷを えらんで わくを タップ！（おなじ場所を もういちど押すと かわるよ）
+            </span>
+          </div>
+          <span id="makerScoreLive" class="text-xs font-extrabold text-sky-700 bg-sky-50 border border-sky-200 px-2.5 py-0.5 rounded-full whitespace-nowrap">
+            ばっちり 0 ／ いいよ 0
+          </span>
+        </div>
+
+        <div class="bg-white rounded-2xl border-2 border-sky-200 p-2 sm:p-3 shadow-inner relative flex-1 flex flex-col justify-center">
+          <!-- カウントインオーバーレイ -->
+          <div id="makerCountBox" class="hidden absolute inset-0 bg-sky-50/92 rounded-2xl z-20 flex flex-col items-center justify-center">
+            <div class="text-xs sm:text-sm font-extrabold text-[#1e3a5f] mb-1">1・2・3・4 の あとに はじまるよ！</div>
+            <div id="makerCountDigit" class="text-6xl sm:text-7xl font-extrabold text-sky-500">1</div>
+          </div>
+
+          <div id="makerScoreGrid" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===============================================================
+         モード2：まねする（コール＆レスポンス）
+         =============================================================== -->
+    <div id="viewEcho" class="mode-view hidden flex-1 flex flex-col gap-2">
+      <!-- 段1：上部コントロールバー -->
+      <div class="sky-card rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <!-- 難易度3段階 -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-extrabold text-[#1e3a5f]">なんいど：</span>
+          <button type="button" data-diff="easy" class="echo-diff btn-pop px-2.5 py-1 rounded-xl border-2 text-xs font-extrabold">🌱 かんたん</button>
+          <button type="button" data-diff="normal" class="echo-diff btn-pop px-2.5 py-1 rounded-xl border-2 text-xs font-extrabold">🌻 ふつう</button>
+          <button type="button" data-diff="hard" class="echo-diff btn-pop px-2.5 py-1 rounded-xl border-2 text-xs font-extrabold">🌟 むずかしい</button>
+        </div>
+
+        <!-- ヒント・進捗・スタート／やめる -->
+        <div class="flex flex-wrap items-center gap-2 ml-auto">
+          <button id="btnEchoHint" type="button" class="btn-pop px-2.5 py-1 rounded-xl border-2 text-xs font-extrabold flex items-center gap-1"></button>
+          <div id="echoProgress" class="flex items-center gap-1 bg-sky-50 px-2 py-1 rounded-xl border-2 border-sky-200"></div>
+          <button id="btnEchoStart" type="button"
+            class="btn-pop bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-xs sm:text-sm px-4 py-1.5 rounded-xl border-b-4 border-emerald-700 shadow-sm flex items-center gap-1">
+            <span>▶️</span><span>スタート</span>
+          </button>
+          <button id="btnEchoStop" type="button"
+            class="hidden btn-pop bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-xs sm:text-sm px-4 py-1.5 rounded-xl border-b-4 border-rose-700 shadow-sm flex items-center gap-1">
+            <span>⏹️</span><span>やめる</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 段2：中央スコアカード -->
+      <div class="sky-card rounded-3xl p-2.5 sm:p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div id="echoBanner" class="inline-flex items-center gap-2 px-3.5 py-1 rounded-2xl font-extrabold text-sm sm:text-base bg-sky-100 text-[#1e3a5f] border-2 border-sky-300">
+            <span>🦜</span>
+            <span>スタートを おして はじめよう！</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="echoQLabel" class="text-xs sm:text-sm font-extrabold bg-sky-50 border-2 border-sky-200 text-[#1e3a5f] px-3 py-1 rounded-full">
+              ぜん 5もん
+            </span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border-2 border-sky-200 p-3 sm:p-4 shadow-inner relative flex-1 flex flex-col justify-center min-h-[168px]">
+          <!-- カウントインオーバーレイ（おてほん → カウントイン → きみのばん） -->
+          <div id="echoCountBox" class="hidden absolute inset-0 bg-amber-50/92 rounded-2xl z-20 flex flex-col items-center justify-center">
+            <div class="text-xs sm:text-sm font-extrabold text-[#1e3a5f] mb-1">つぎは きみの ばんだよ！ 1・2・3・4！</div>
+            <div id="echoCountDigit" class="text-6xl sm:text-7xl font-extrabold text-amber-500">1</div>
+          </div>
+
+          <div class="flex items-center gap-2 staff-lines py-2 px-1 max-w-3xl w-full mx-auto">
+            <div class="w-7 flex-shrink-0 flex flex-col items-center justify-center font-extrabold text-[#1e3a5f] leading-none">
+              <span class="text-sm">4</span>
+              <span class="border-t-2 border-[#1e3a5f] w-3.5 my-0.5"></span>
+              <span class="text-sm">4</span>
+            </div>
+            <div id="echoGrid" class="grid grid-cols-4 gap-2 sm:gap-3 flex-1"></div>
+          </div>
+
+          <!-- 4拍進行バー -->
+          <div class="mt-3 max-w-3xl w-full mx-auto">
+            <div class="w-full h-3 bg-sky-100 rounded-full overflow-hidden border border-sky-200">
+              <div id="echoBar" class="h-full bg-gradient-to-r from-sky-400 to-sky-500 rounded-full" style="width:0%"></div>
+            </div>
+            <div class="grid grid-cols-4 text-center mt-1 text-xs font-extrabold text-sky-700">
+              <span id="echoB0">1</span>
+              <span id="echoB1">2</span>
+              <span id="echoB2">3</span>
+              <span id="echoB3">4</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- フィードバック＆操作ボタン行 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div id="echoFeedback" class="flex-1 min-w-[200px] min-h-[40px] flex items-center">
+            <p class="text-xs sm:text-sm font-bold text-sky-800">
+              おてほんを きく → 1・2・3・4 カウントイン → 「きみの ばん！」で たたこう！
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnEchoReplay" type="button"
+              class="hidden btn-pop bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-xs sm:text-sm px-4 py-2 rounded-xl border-b-4 border-sky-700 shadow-sm flex items-center gap-1">
+              <span>🔁</span><span>もういちど きく</span>
+            </button>
+            <button id="btnEchoNext" type="button"
+              class="hidden btn-pop bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-xs sm:text-sm px-4 py-2 rounded-xl border-b-4 border-emerald-700 shadow-sm flex items-center gap-1">
+              <span>➡️</span><span id="btnEchoNextText">つぎのもんだい</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===============================================================
+         モード3：あわせる（曲に合わせて演奏・ためすつくると完全統一3段構成）
+         =============================================================== -->
+    <div id="viewSong" class="mode-view hidden flex-1 flex flex-col gap-2">
+      <!-- 段1：上部コントロールバー -->
+      <div class="sky-card rounded-2xl px-3 py-2 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-2">
+        <!-- 4曲えらび -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-extrabold text-[#1e3a5f]">きょく：</span>
+          <div id="songPicker" class="flex flex-wrap items-center gap-1.5"></div>
+        </div>
+
+        <!-- メロディ / おてほん / メトロノーム / スタート・ストップ -->
+        <div class="flex flex-wrap items-center gap-1.5 xl:ml-auto">
+          <button id="btnSongMelody" type="button" class="btn-pop px-2.5 py-1.5 rounded-xl border-2 text-xs font-extrabold"></button>
+          <button id="btnSongGuide" type="button" class="btn-pop px-2.5 py-1.5 rounded-xl border-2 text-xs font-extrabold"></button>
+          <button id="btnSongMetro" type="button" class="btn-pop px-2.5 py-1.5 rounded-xl border-2 text-xs font-extrabold"></button>
+          <button id="btnSongStart" type="button"
+            class="btn-pop bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-xs sm:text-sm px-4 py-1.5 rounded-xl border-b-4 border-emerald-700 shadow-sm flex items-center gap-1">
+            <span>▶️</span><span>スタート</span>
+          </button>
+          <button id="btnSongStop" type="button"
+            class="hidden btn-pop bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-xs sm:text-sm px-4 py-1.5 rounded-xl border-b-4 border-rose-700 shadow-sm flex items-center gap-1">
+            <span>⏹️</span><span>ストップ</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 段2：中央スコアカード（2小節×2段・SVG音符＋リズムことば＋ひらがな歌詞） -->
+      <div class="sky-card rounded-3xl p-2.5 sm:p-3.5 flex-1 flex flex-col justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div class="flex items-center gap-2">
+            <h2 id="songHeading" class="text-sm sm:text-base font-extrabold text-[#1e3a5f] flex items-center gap-1"></h2>
+            <span id="songSub" class="text-[11px] sm:text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2.5 py-0.5 rounded-full hidden sm:inline"></span>
+          </div>
+          <span id="songScoreLive" class="text-xs font-extrabold text-sky-700 bg-sky-50 border border-sky-200 px-2.5 py-0.5 rounded-full whitespace-nowrap">
+            ばっちり 0 ／ いいよ 0
+          </span>
+        </div>
+
+        <div class="bg-white rounded-2xl border-2 border-sky-200 p-2 sm:p-3 shadow-inner relative flex-1 flex flex-col justify-center">
+          <!-- カウントインオーバーレイ -->
+          <div id="songCountBox" class="hidden absolute inset-0 bg-sky-50/92 rounded-2xl z-20 flex flex-col items-center justify-center">
+            <div class="text-xs sm:text-sm font-extrabold text-[#1e3a5f] mb-1">1・2・3・4 の あとに はじまるよ！</div>
+            <div id="songCountDigit" class="text-6xl sm:text-7xl font-extrabold text-emerald-500">1</div>
+          </div>
+
+          <div id="songScoreGrid" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===============================================================
+         段3：全モード共通・下部の大きなリズムパッド＆リアルタイム判定エリア
+         =============================================================== -->
+    <section class="sky-card rounded-3xl px-3.5 py-2.5 sm:px-5 sm:py-3">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+        <!-- 左：現在の楽器＆ガイドメッセージ -->
+        <div class="md:col-span-4 flex items-center gap-2.5 order-2 md:order-1">
+          <!-- ナビキャラ（つき）：となりのメッセージが ひとこと。消したり出したりできる -->
+          <div id="naviBox" class="navi-box">
+            <img id="naviImg" class="navi-img" src="https://tt-sensei.github.io/navi-character-/assets/web/characters/tsuki/expressions/01-normal-smile.webp" alt="つき" decoding="async">
+            <span class="navi-name">つき</span>
+            <button id="naviHideBtn" type="button" class="navi-close" aria-label="ナビキャラを消す" title="ナビキャラを消す">✕</button>
+          </div>
+          <button id="naviShowBtn" type="button" class="navi-show" hidden>💬 ナビを出す</button>
+          <div class="flex flex-col items-start justify-center gap-1.5 min-w-0">
+            <div class="flex items-center gap-2">
+              <span id="dockInstBadge" class="bg-sky-100 text-[#1e3a5f] border-2 border-sky-300 font-extrabold text-xs px-3 py-1 rounded-full whitespace-nowrap">
+                カスタネット
+              </span>
+              <span class="text-[11px] font-bold text-sky-700 hidden sm:inline">
+                <kbd class="bg-white border border-sky-300 rounded px-1.5 py-0.5 text-sky-700">Space</kbd> / <kbd class="bg-white border border-sky-300 rounded px-1.5 py-0.5 text-sky-700">Enter</kbd> でもOK
+              </span>
+            </div>
+            <p id="dockStatusMsg" class="text-xs sm:text-sm font-extrabold text-[#1e3a5f] leading-snug">
+              パッドを たたいて おとを ためしてみよう！
+            </p>
+          </div>
+        </div>
+
+        <!-- 中央：大きく叩きやすいリズムパッド（リアルタイム判定ポップアップ内蔵） -->
+        <div id="mainPadWrap" class="md:col-span-4 flex items-center justify-center relative py-1 order-1 md:order-2">
+          <button id="mainRhythmPad" type="button"
+            class="rhythm-pad w-full max-w-[260px] h-24 sm:h-28 rounded-[999px] flex items-center justify-center gap-3 px-6 focus:outline-none">
+            <div id="mainPadIcon" class="w-16 h-16 sm:w-20 sm:h-20 pointer-events-none flex items-center justify-center flex-shrink-0"></div>
+            <div class="flex flex-col items-start pointer-events-none">
+              <span class="text-xl sm:text-2xl font-extrabold text-[#1e3a5f] leading-tight">たたく！</span>
+              <span class="text-[11px] font-extrabold text-amber-800">ポンッと タップ</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- 右：リアルタイム判定表示ボックス -->
+        <div class="md:col-span-4 flex items-center justify-center md:justify-end order-3">
+          <div id="dockJudgeBox" class="w-full md:max-w-[250px] bg-sky-50 border-2 border-sky-200 rounded-2xl px-3.5 py-2 text-center">
+            <div class="text-[10px] font-extrabold text-sky-600 leading-none mb-1">はんてい・メッセージ</div>
+            <div id="dockJudgeText" class="text-sm sm:text-base font-extrabold text-[#1e3a5f]">🎵 じゅんび OK！</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================
+       結果モーダル（はなまるスタンプ＋紙吹雪＋もういちど あそぶ）
+       =================================================================== -->
+  <div id="resultModal" class="hidden fixed inset-0 z-50 bg-[#1e3a5f]/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="sky-card rounded-3xl max-w-md w-full p-5 sm:p-6 text-center relative">
+      <div id="resStars" class="text-3xl mb-1">⭐⭐⭐</div>
+      <h2 id="resTitle" class="text-xl sm:text-2xl font-extrabold text-[#1e3a5f] mb-1">よく がんばったね！</h2>
+
+      <!-- はなまるスタンプ -->
+      <div id="resStamp" class="flex justify-center my-2"></div>
+
+      <!-- スコア詳細 -->
+      <div id="resDetails" class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3 my-2.5 text-sm font-extrabold text-[#1e3a5f] space-y-1"></div>
+
+      <!-- 先生のひとこと -->
+      <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3 mb-4 text-sm font-bold text-emerald-900 flex items-center gap-2 text-left">
+        <span class="text-2xl flex-shrink-0">👩‍🏫</span>
+        <span id="resMessage">すばらしい リズムかんだったよ！</span>
+      </div>
+
+      <div class="flex gap-2.5">
+        <button id="btnResRetry" type="button"
+          class="btn-pop flex-1 bg-sky-500 hover:bg-sky-600 text-white font-extrabold py-3 px-4 rounded-2xl border-b-4 border-sky-700 text-sm sm:text-base">
+          🔄 もういちど あそぶ
+        </button>
+        <button id="btnResClose" type="button"
+          class="btn-pop flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold py-3 px-4 rounded-2xl border-b-4 border-emerald-700 text-sm sm:text-base">
+          ✨ とじる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- やさしいトースト通知（alert()不使用） -->
+  <div id="toastArea" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2 items-center"></div>
+
+  <script>
+    'use strict';
+
+    /* =========================================================================
+       1. 音符定義＆カスタムSVG（音符・楽器・はなまるスタンプ）
+       ========================================================================= */
+    const NoteDefs = {
+      tan:  { id: 'tan',  word: 'タン',     sub: '1はく',     beats: 1, color: '#0284c7', pillOn: 'bg-sky-500 border-sky-700 text-white', pillOff: 'bg-white border-sky-200 text-[#1e3a5f] hover:bg-sky-50' },
+      tata: { id: 'tata', word: 'タタ',     sub: '2だ',       beats: 1, color: '#e11d48', pillOn: 'bg-rose-500 border-rose-700 text-white', pillOff: 'bg-white border-rose-200 text-[#1e3a5f] hover:bg-rose-50' },
+      un:   { id: 'un',   word: 'ウン',     sub: 'やすみ',    beats: 1, color: '#64748b', pillOn: 'bg-slate-600 border-slate-800 text-white', pillOff: 'bg-white border-slate-300 text-[#1e3a5f] hover:bg-slate-50' },
+      taan: { id: 'taan', word: 'ターアン', sub: '2はく',     beats: 2, color: '#059669', pillOn: 'bg-emerald-500 border-emerald-700 text-white', pillOff: 'bg-white border-emerald-200 text-[#1e3a5f] hover:bg-emerald-50' }
+    };
+
+    const NoteCycle = ['tan', 'tata', 'un', 'taan'];
+
+    function getNoteSVG(type, sizeClass = 'w-10 h-10', strokeColor = '#1e3a5f') {
+      switch (type) {
+        case 'tan': // 四分音符（タン）
+          return `
+            <svg viewBox="0 0 60 72" preserveAspectRatio="xMidYMid meet" class="${sizeClass}" aria-label="しぶおんぷ タン">
+              <line x1="37" y1="10" x2="37" y2="52" stroke="${strokeColor}" stroke-width="4.5" stroke-linecap="round"/>
+              <ellipse cx="26" cy="54" rx="12.5" ry="9" transform="rotate(-22 26 54)" fill="${strokeColor}"/>
+            </svg>`;
+        case 'tata': // 連桁の八分音符2つ（タタ）
+          return `
+            <svg viewBox="0 0 92 72" preserveAspectRatio="xMidYMid meet" class="${sizeClass}" aria-label="はちぶおんぷ タタ">
+              <rect x="27" y="10" width="46" height="9.5" rx="2.5" fill="${strokeColor}"/>
+              <line x1="29.5" y1="15" x2="29.5" y2="52" stroke="${strokeColor}" stroke-width="4.5" stroke-linecap="round"/>
+              <line x1="70.5" y1="15" x2="70.5" y2="52" stroke="${strokeColor}" stroke-width="4.5" stroke-linecap="round"/>
+              <ellipse cx="20" cy="54" rx="11.5" ry="8.5" transform="rotate(-22 20 54)" fill="${strokeColor}"/>
+              <ellipse cx="61" cy="54" rx="11.5" ry="8.5" transform="rotate(-22 61 54)" fill="${strokeColor}"/>
+            </svg>`;
+        case 'un': // 四分休符（ウン）
+          return `
+            <svg viewBox="0 0 60 72" preserveAspectRatio="xMidYMid meet" class="${sizeClass}" aria-label="しぶきゅうふ ウン">
+              <path d="M25 12 L38 25 L24 38 L37 50 C30 51 23 54 26 60 C28 64 34 63 36 61"
+                fill="none" stroke="${strokeColor}" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`;
+        case 'taan': // 二分音符（ターアン：2拍分）
+          return `
+            <svg viewBox="0 0 110 72" preserveAspectRatio="xMidYMid meet" class="${sizeClass}" aria-label="にぶおんぷ ターアン">
+              <line x1="42" y1="10" x2="42" y2="52" stroke="${strokeColor}" stroke-width="4.5" stroke-linecap="round"/>
+              <ellipse cx="31" cy="54" rx="12.5" ry="9" transform="rotate(-22 31 54)" fill="#ffffff" stroke="${strokeColor}" stroke-width="4.5"/>
+              <path d="M55 54 L96 54" stroke="#10b981" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="7 5"/>
+            </svg>`;
+        case 'hidden': // ヒントかくし用
+          return `
+            <svg viewBox="0 0 60 72" preserveAspectRatio="xMidYMid meet" class="${sizeClass}" aria-label="ひみつのおんぷ">
+              <circle cx="30" cy="36" r="22" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="3.5" stroke-dasharray="5 4"/>
+              <text x="30" y="45" text-anchor="middle" font-size="28" font-weight="800" fill="#0284c7">?</text>
+            </svg>`;
+        default:
+          return '';
+      }
+    }
+
+    function getHanamaruSVG(tier) {
+      const color = tier === 'great' ? '#f43f5e' : (tier === 'good' ? '#f59e0b' : '#0ea5e9');
+      const text = tier === 'great' ? 'はなまる' : (tier === 'good' ? 'よくできた' : 'がんばった');
+      return `
+        <svg viewBox="0 0 180 180" class="w-32 h-32 hanamaru-anim" aria-label="${text}">
+          <path d="M90 16
+            C103 4, 125 11, 125 27
+            C141 23, 157 38, 149 54
+            C165 58, 169 80, 155 90
+            C169 100, 165 122, 149 126
+            C157 142, 141 157, 125 153
+            C125 169, 103 176, 90 164
+            C77 176, 55 169, 55 153
+            C39 157, 23 142, 31 126
+            C15 122, 11 100, 25 90
+            C11 80, 15 58, 31 54
+            C23 38, 39 23, 55 27
+            C55 11, 77 4, 90 16 Z"
+            fill="rgba(255,255,255,0.85)" stroke="${color}" stroke-width="6.5" stroke-linejoin="round"/>
+          <circle cx="90" cy="90" r="46" fill="none" stroke="${color}" stroke-width="5.5"/>
+          <circle cx="90" cy="90" r="38" fill="none" stroke="${color}" stroke-width="2.8" stroke-dasharray="6 4"/>
+          <text x="90" y="98" text-anchor="middle" font-size="21" font-weight="800" fill="${color}">${text}</text>
+        </svg>`;
+    }
+
+    const Instruments = [
+      {
+        id: 'castanet',
+        name: 'カスタネット',
+        svg: `
+          <svg viewBox="0 0 100 100" class="w-full h-full">
+            <ellipse cx="44" cy="57" rx="31" ry="27" fill="#0ea5e9" stroke="#0369a1" stroke-width="4"/>
+            <ellipse cx="56" cy="43" rx="31" ry="27" fill="#fb7185" stroke="#be123c" stroke-width="4"/>
+            <ellipse cx="50" cy="35" rx="13" ry="7.5" fill="#fecdd3" opacity="0.7" transform="rotate(-18 50 35)"/>
+            <path d="M23 30 Q14 17 28 15 Q38 14 40 25" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+            <path d="M23 30 Q14 17 28 15 Q38 14 40 25" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>`
+      },
+      {
+        id: 'tambourine',
+        name: 'タンブリン',
+        svg: `
+          <svg viewBox="0 0 100 100" class="w-full h-full">
+            <circle cx="50" cy="50" r="37" fill="#f59e0b" stroke="#b45309" stroke-width="4"/>
+            <circle cx="50" cy="50" r="28" fill="#fef9c3" stroke="#d97706" stroke-width="3"/>
+            <ellipse cx="50" cy="14" rx="8" ry="4" fill="#fde047" stroke="#a16207" stroke-width="2"/>
+            <ellipse cx="86" cy="50" rx="4" ry="8" fill="#fde047" stroke="#a16207" stroke-width="2"/>
+            <ellipse cx="50" cy="86" rx="8" ry="4" fill="#fde047" stroke="#a16207" stroke-width="2"/>
+            <ellipse cx="14" cy="50" rx="4" ry="8" fill="#fde047" stroke="#a16207" stroke-width="2"/>
+            <ellipse cx="75" cy="25" rx="7" ry="4" transform="rotate(45 75 25)" fill="#fde047" stroke="#a16207" stroke-width="2"/>
+            <ellipse cx="25" cy="75" rx="7" ry="4" transform="rotate(45 25 75)" fill="#fde047" stroke="#a16207" stroke-width="2"/>
+          </svg>`
+      },
+      {
+        id: 'drum',
+        name: 'たいこ',
+        svg: `
+          <svg viewBox="0 0 100 100" class="w-full h-full">
+            <path d="M16 42 L16 70 C16 83 84 83 84 70 L84 42 Z" fill="#f43f5e" stroke="#9f1239" stroke-width="4"/>
+            <path d="M22 48 L36 74 L50 48 L64 74 L78 48" fill="none" stroke="#fde047" stroke-width="4" stroke-linejoin="round"/>
+            <ellipse cx="50" cy="42" rx="34" ry="15" fill="#fefce8" stroke="#b45309" stroke-width="4"/>
+            <line x1="22" y1="18" x2="45" y2="37" stroke="#b45309" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="46" cy="38" r="5" fill="#facc15" stroke="#854d0e" stroke-width="2"/>
+            <line x1="78" y1="18" x2="55" y2="37" stroke="#b45309" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="54" cy="38" r="5" fill="#facc15" stroke="#854d0e" stroke-width="2"/>
+          </svg>`
+      },
+      {
+        id: 'bell',
+        name: 'すず',
+        svg: `
+          <svg viewBox="0 0 100 100" class="w-full h-full">
+            <path d="M25 57 A25 25 0 0 1 75 57" fill="none" stroke="#fb7185" stroke-width="9" stroke-linecap="round"/>
+            <path d="M25 57 L75 57" stroke="#e11d48" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="24" cy="48" r="9" fill="#facc15" stroke="#a16207" stroke-width="2.5"/>
+            <circle cx="36" cy="34" r="9" fill="#facc15" stroke="#a16207" stroke-width="2.5"/>
+            <circle cx="50" cy="28" r="9" fill="#facc15" stroke="#a16207" stroke-width="2.5"/>
+            <circle cx="64" cy="34" r="9" fill="#facc15" stroke="#a16207" stroke-width="2.5"/>
+            <circle cx="76" cy="48" r="9" fill="#facc15" stroke="#a16207" stroke-width="2.5"/>
+            <path d="M16 24 L20 28 M84 24 L80 28 M50 10 L50 15" stroke="#0ea5e9" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>`
+      },
+      {
+        id: 'clap',
+        name: 'てびょうし',
+        svg: `
+          <svg viewBox="0 0 100 100" class="w-full h-full">
+            <path d="M24 22 L32 28 M76 22 L68 28 M50 12 L50 22" stroke="#0ea5e9" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M26 78 C20 66 22 46 32 34 C36 30 42 32 42 38 L46 58 L36 82 Z" fill="#fdba74" stroke="#9a3412" stroke-width="3.5" stroke-linejoin="round"/>
+            <path d="M74 78 C80 66 78 46 68 34 C64 30 58 32 58 38 L54 58 L64 82 Z" fill="#fed7aa" stroke="#9a3412" stroke-width="3.5" stroke-linejoin="round"/>
+            <circle cx="50" cy="48" r="7" fill="#fef08a" opacity="0.9"/>
+          </svg>`
+      }
+    ];
+
+    /* =========================================================================
+       2. Web Audio API 音響エンジン
+       - liveBus（即時演奏・効果音）と seqBus（スケジュール再生）を完全分離
+       - 停止ボタンやモード切替時に予約済みの音源を即座に全停止・切断
+       ========================================================================= */
+    class RhythmAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.liveBus = null;
+        this.seqBus = null;
+        this.noiseBuffer = null;
+        this.activeSeqSources = [];
+      }
+
+      unlock() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+
+            this.liveBus = this.ctx.createGain();
+            this.liveBus.gain.value = 0.92;
+            this.liveBus.connect(this.ctx.destination);
+
+            this._resetSeqBus();
+            this._buildNoiseBuffer();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+          return this.ctx;
+        } catch (err) {
+          console.error('AudioContextの初期化に失敗しました:', err);
+          return null;
+        }
+      }
+
+      _resetSeqBus() {
+        if (!this.ctx) return;
+        this.activeSeqSources.forEach(node => {
+          try { node.stop(0); } catch (_) {}
+          try { node.disconnect(); } catch (_) {}
+        });
+        this.activeSeqSources = [];
+
+        if (this.seqBus) {
+          try {
+            this.seqBus.gain.cancelScheduledValues(this.ctx.currentTime);
+            this.seqBus.gain.setValueAtTime(0, this.ctx.currentTime);
+            this.seqBus.disconnect();
+          } catch (_) {}
+        }
+        this.seqBus = this.ctx.createGain();
+        this.seqBus.gain.value = 0.88;
+        this.seqBus.connect(this.ctx.destination);
+      }
+
+      stopScheduled() {
+        if (!this.ctx) return;
+        this._resetSeqBus();
+      }
+
+      _buildNoiseBuffer() {
+        const sr = this.ctx.sampleRate;
+        const buf = this.ctx.createBuffer(1, sr * 1.0, sr);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < ch.length; i++) {
+          ch[i] = Math.random() * 2 - 1;
+        }
+        this.noiseBuffer = buf;
+      }
+
+      _register(node, isSeq) {
+        if (isSeq) this.activeSeqSources.push(node);
+      }
+
+      playInstrument(instId, time = null, vol = 1.0) {
+        const ctx = this.unlock();
+        if (!ctx) return;
+        const isSeq = time !== null;
+        const t = isSeq ? time : ctx.currentTime;
+        const dest = isSeq ? this.seqBus : this.liveBus;
+
+        switch (instId) {
+          case 'castanet':   this._castanet(ctx, dest, t, vol, isSeq); break;
+          case 'tambourine': this._tambourine(ctx, dest, t, vol, isSeq); break;
+          case 'drum':       this._drum(ctx, dest, t, vol, isSeq); break;
+          case 'bell':       this._bell(ctx, dest, t, vol, isSeq); break;
+          case 'clap':       this._clap(ctx, dest, t, vol, isSeq); break;
+          default:           this._castanet(ctx, dest, t, vol, isSeq);
+        }
+      }
+
+      // 1. カスタネット：木質の乾いたクリック音
+      _castanet(ctx, dest, t, vol, isSeq) {
+        [1820, 2650].forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = idx === 0 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(f, t);
+          osc.frequency.exponentialRampToValueAtTime(f * 0.46, t + 0.04);
+
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime((idx === 0 ? 0.56 : 0.34) * vol, t + 0.002);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.046);
+
+          osc.connect(gain);
+          gain.connect(dest);
+          osc.start(t);
+          osc.stop(t + 0.052);
+          this._register(osc, isSeq);
+        });
+
+        const n = ctx.createBufferSource();
+        n.buffer = this.noiseBuffer;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(2480, t);
+        bp.Q.setValueAtTime(2.8, t);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.68 * vol, t);
+        ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+        n.connect(bp);
+        bp.connect(ng);
+        ng.connect(dest);
+        n.start(t);
+        n.stop(t + 0.038);
+        this._register(n, isSeq);
+      }
+
+      // 2. タンブリン：皮の打音＋金属ジャラ音
+      _tambourine(ctx, dest, t, vol, isSeq) {
+        const osc = ctx.createOscillator();
+        const og = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(240, t);
+        osc.frequency.exponentialRampToValueAtTime(115, t + 0.075);
+        og.gain.setValueAtTime(0.55 * vol, t);
+        og.gain.exponentialRampToValueAtTime(0.0001, t + 0.088);
+        osc.connect(og);
+        og.connect(dest);
+        osc.start(t);
+        osc.stop(t + 0.095);
+        this._register(osc, isSeq);
+
+        [0, 0.024].forEach((d, i) => {
+          const n = ctx.createBufferSource();
+          n.buffer = this.noiseBuffer;
+          const bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(i === 0 ? 7900 : 9900, t + d);
+          bp.Q.setValueAtTime(1.85, t + d);
+          const ng = ctx.createGain();
+          ng.gain.setValueAtTime(0.0001, t + d);
+          ng.gain.linearRampToValueAtTime((i === 0 ? 0.54 : 0.38) * vol, t + d + 0.005);
+          ng.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.22);
+          n.connect(bp);
+          bp.connect(ng);
+          ng.connect(dest);
+          n.start(t + d);
+          n.stop(t + d + 0.24);
+          this._register(n, isSeq);
+        });
+      }
+
+      // 3. たいこ：温かみのあるピッチ下降膜音
+      _drum(ctx, dest, t, vol, isSeq) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(188, t);
+        osc.frequency.exponentialRampToValueAtTime(86, t + 0.11);
+        osc.frequency.exponentialRampToValueAtTime(68, t + 0.32);
+
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(0.95 * vol, t + 0.005);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+
+        osc.connect(gain);
+        gain.connect(dest);
+        osc.start(t);
+        osc.stop(t + 0.36);
+        this._register(osc, isSeq);
+
+        const n = ctx.createBufferSource();
+        n.buffer = this.noiseBuffer;
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(740, t);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.28 * vol, t);
+        ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.032);
+        n.connect(lp);
+        lp.connect(ng);
+        ng.connect(dest);
+        n.start(t);
+        n.stop(t + 0.04);
+        this._register(n, isSeq);
+      }
+
+      // 4. すず：明るい高音倍音クラスター
+      _bell(ctx, dest, t, vol, isSeq) {
+        [2850, 4160, 5620, 7320].forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, t);
+          const peak = (0.23 / (idx * 0.45 + 1)) * vol;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(peak, t + 0.004);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28 - idx * 0.03);
+          osc.connect(g);
+          g.connect(dest);
+          osc.start(t);
+          osc.stop(t + 0.3);
+          this._register(osc, isSeq);
+        });
+
+        const n = ctx.createBufferSource();
+        n.buffer = this.noiseBuffer;
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(7000, t);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.28 * vol, t);
+        ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+        n.connect(hp);
+        hp.connect(ng);
+        ng.connect(dest);
+        n.start(t);
+        n.stop(t + 0.16);
+        this._register(n, isSeq);
+      }
+
+      // 5. てびょうし：複数バーストのフィルタノイズ
+      _clap(ctx, dest, t, vol, isSeq) {
+        [0, 0.011, 0.022].forEach((d, idx) => {
+          const n = ctx.createBufferSource();
+          n.buffer = this.noiseBuffer;
+          const bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(1220 + idx * 145, t + d);
+          bp.Q.setValueAtTime(1.35, t + d);
+          const ng = ctx.createGain();
+          const peak = (idx === 2 ? 0.68 : 0.48) * vol;
+          const dur = idx === 2 ? 0.145 : 0.036;
+          ng.gain.setValueAtTime(0.0001, t + d);
+          ng.gain.linearRampToValueAtTime(peak, t + d + 0.002);
+          ng.gain.exponentialRampToValueAtTime(0.0001, t + d + dur);
+          n.connect(bp);
+          bp.connect(ng);
+          ng.connect(dest);
+          n.start(t + d);
+          n.stop(t + d + dur + 0.02);
+          this._register(n, isSeq);
+        });
+      }
+
+      // ウッドブロック風メトロノーム（1拍目高め、2〜4拍目低め）
+      playMetronome(isAccent = false, time = null) {
+        const ctx = this.unlock();
+        if (!ctx) return;
+        const isSeq = time !== null;
+        const t = isSeq ? time : ctx.currentTime;
+        const dest = isSeq ? this.seqBus : this.liveBus;
+
+        const baseFreq = isAccent ? 1240 : 860;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(baseFreq, t);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.78, t + 0.045);
+
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(isAccent ? 0.36 : 0.24, t + 0.002);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+
+        osc.connect(g);
+        g.connect(dest);
+        osc.start(t);
+        osc.stop(t + 0.065);
+        this._register(osc, isSeq);
+
+        const osc2 = ctx.createOscillator();
+        const g2 = ctx.createGain();
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(baseFreq * 2.1, t);
+        g2.gain.setValueAtTime(0.0001, t);
+        g2.gain.linearRampToValueAtTime(isAccent ? 0.12 : 0.07, t + 0.002);
+        g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.022);
+        osc2.connect(g2);
+        g2.connect(dest);
+        osc2.start(t);
+        osc2.stop(t + 0.03);
+        this._register(osc2, isSeq);
+      }
+
+      // 鉄琴・マリンバ風の優しいメロディ音
+      playMelody(midi, durSec, time = null, vol = 0.42, useLiveBus = false) {
+        const ctx = this.unlock();
+        if (!ctx || !midi) return;
+        const isSeq = time !== null && !useLiveBus;
+        const t = time !== null ? time : ctx.currentTime;
+        const dest = isSeq ? this.seqBus : this.liveBus;
+
+        const freq = 440 * Math.pow(2, (midi - 69) / 12);
+        const rel = Math.min(Math.max(durSec * 0.96, 0.18), 0.95);
+
+        const osc1 = ctx.createOscillator();
+        const g1 = ctx.createGain();
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, t);
+        g1.gain.setValueAtTime(0.0001, t);
+        g1.gain.linearRampToValueAtTime(vol, t + 0.007);
+        g1.gain.exponentialRampToValueAtTime(0.0001, t + rel);
+        osc1.connect(g1);
+        g1.connect(dest);
+        osc1.start(t);
+        osc1.stop(t + rel + 0.03);
+        this._register(osc1, isSeq);
+
+        const osc2 = ctx.createOscillator();
+        const g2 = ctx.createGain();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(freq * 4, t);
+        g2.gain.setValueAtTime(0.0001, t);
+        g2.gain.linearRampToValueAtTime(vol * 0.18, t + 0.003);
+        g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+        osc2.connect(g2);
+        g2.connect(dest);
+        osc2.start(t);
+        osc2.stop(t + 0.1);
+        this._register(osc2, isSeq);
+      }
+
+      // 正解・ファンファーレ効果音
+      playSE(kind) {
+        const ctx = this.unlock();
+        if (!ctx) return;
+        const t = ctx.currentTime;
+        if (kind === 'perfect') {
+          this.playMelody(76, 0.16, t, 0.32, true);
+          this.playMelody(84, 0.34, t + 0.1, 0.36, true);
+        } else if (kind === 'good') {
+          this.playMelody(72, 0.16, t, 0.28, true);
+          this.playMelody(76, 0.25, t + 0.1, 0.3, true);
+        } else if (kind === 'try') {
+          this.playMelody(67, 0.18, t, 0.24, true);
+          this.playMelody(64, 0.25, t + 0.12, 0.24, true);
+        } else if (kind === 'fanfare') {
+          [72, 76, 79, 84].forEach((n, i) => {
+            this.playMelody(n, i === 3 ? 0.55 : 0.18, t + i * 0.11, 0.36, true);
+          });
+        }
+      }
+    }
+
+    const audio = new RhythmAudioEngine();
+
+    /* =========================================================================
+       3. 「あわせる」モード収録曲（4曲・各4小節16拍）
+       ========================================================================= */
+    const Songs = [
+      {
+        id: 'kaeru',
+        title: 'かえるのうた',
+        emoji: '🐸',
+        desc: 'タン と ウン の 基本リズムで たのしく たたこう！',
+        measures: [
+          [{ type: 'tan', lyric: 'か' }, { type: 'tan', lyric: 'え' }, { type: 'tan', lyric: 'る' }, { type: 'tan', lyric: 'の' }],
+          [{ type: 'tan', lyric: 'う' }, { type: 'tan', lyric: 'た' }, { type: 'tan', lyric: 'が' }, { type: 'un',  lyric: '　' }],
+          [{ type: 'tan', lyric: 'き' }, { type: 'tan', lyric: 'こ' }, { type: 'tan', lyric: 'え' }, { type: 'tan', lyric: 'て' }],
+          [{ type: 'tan', lyric: 'く' }, { type: 'tan', lyric: 'る' }, { type: 'tan', lyric: 'よ' }, { type: 'un',  lyric: '　' }]
+        ],
+        melody: [
+          { beat: 0, midi: 72, dur: 1 }, { beat: 1, midi: 74, dur: 1 }, { beat: 2, midi: 76, dur: 1 }, { beat: 3, midi: 77, dur: 1 },
+          { beat: 4, midi: 76, dur: 1 }, { beat: 5, midi: 74, dur: 1 }, { beat: 6, midi: 72, dur: 1.2 },
+          { beat: 8, midi: 76, dur: 1 }, { beat: 9, midi: 77, dur: 1 }, { beat: 10, midi: 79, dur: 1 }, { beat: 11, midi: 81, dur: 1 },
+          { beat: 12, midi: 79, dur: 1 }, { beat: 13, midi: 77, dur: 1 }, { beat: 14, midi: 76, dur: 1.2 }
+        ]
+      },
+      {
+        id: 'kirakira',
+        title: 'きらきらぼし',
+        emoji: '⭐',
+        desc: 'タン と 2はくの ターアン を きれいに のばそう！',
+        measures: [
+          [{ type: 'tan', lyric: 'き' }, { type: 'tan', lyric: 'ら' }, { type: 'tan', lyric: 'き' }, { type: 'tan', lyric: 'ら' }],
+          [{ type: 'tan', lyric: 'ひ' }, { type: 'tan', lyric: 'か' }, { type: 'taan', lyric: 'るー' }],
+          [{ type: 'tan', lyric: 'お' }, { type: 'tan', lyric: 'そ' }, { type: 'tan', lyric: 'ら' }, { type: 'tan', lyric: 'の' }],
+          [{ type: 'tan', lyric: 'ほ' }, { type: 'tan', lyric: 'し' }, { type: 'taan', lyric: 'よー' }]
+        ],
+        melody: [
+          { beat: 0, midi: 72, dur: 1 }, { beat: 1, midi: 72, dur: 1 }, { beat: 2, midi: 79, dur: 1 }, { beat: 3, midi: 79, dur: 1 },
+          { beat: 4, midi: 81, dur: 1 }, { beat: 5, midi: 81, dur: 1 }, { beat: 6, midi: 79, dur: 2 },
+          { beat: 8, midi: 77, dur: 1 }, { beat: 9, midi: 77, dur: 1 }, { beat: 10, midi: 76, dur: 1 }, { beat: 11, midi: 76, dur: 1 },
+          { beat: 12, midi: 74, dur: 1 }, { beat: 13, midi: 74, dur: 1 }, { beat: 14, midi: 72, dur: 2 }
+        ]
+      },
+      {
+        id: 'bunbun',
+        title: 'ぶんぶんぶん',
+        emoji: '🐝',
+        desc: 'はずむ タタ が いっぱい！ げんきに たたこう！',
+        measures: [
+          [{ type: 'tan',  lyric: 'ぶ' }, { type: 'tan',  lyric: 'ん' }, { type: 'taan', lyric: 'ぶーん' }],
+          [{ type: 'tata', lyric: 'はち' }, { type: 'tata', lyric: 'がと' }, { type: 'tan', lyric: 'ぶ' }, { type: 'un', lyric: '　' }],
+          [{ type: 'tata', lyric: 'おい' }, { type: 'tata', lyric: 'けの' }, { type: 'tata', lyric: 'まわ' }, { type: 'tata', lyric: 'りに' }],
+          [{ type: 'tata', lyric: 'のば' }, { type: 'tata', lyric: 'らが' }, { type: 'tata', lyric: 'さい' }, { type: 'tata', lyric: 'たよ' }]
+        ],
+        melody: [
+          { beat: 0, midi: 79, dur: 1 }, { beat: 1, midi: 77, dur: 1 }, { beat: 2, midi: 76, dur: 2 },
+          { beat: 4, midi: 74, dur: 0.5 }, { beat: 4.5, midi: 76, dur: 0.5 }, { beat: 5, midi: 77, dur: 0.5 }, { beat: 5.5, midi: 74, dur: 0.5 }, { beat: 6, midi: 72, dur: 1.1 },
+          { beat: 8, midi: 76, dur: 0.5 }, { beat: 8.5, midi: 77, dur: 0.5 }, { beat: 9, midi: 79, dur: 0.5 }, { beat: 9.5, midi: 76, dur: 0.5 },
+          { beat: 10, midi: 74, dur: 0.5 }, { beat: 10.5, midi: 76, dur: 0.5 }, { beat: 11, midi: 77, dur: 0.5 }, { beat: 11.5, midi: 74, dur: 0.5 },
+          { beat: 12, midi: 76, dur: 0.5 }, { beat: 12.5, midi: 77, dur: 0.5 }, { beat: 13, midi: 79, dur: 0.5 }, { beat: 13.5, midi: 76, dur: 0.5 },
+          { beat: 14, midi: 74, dur: 0.5 }, { beat: 14.5, midi: 76, dur: 0.5 }, { beat: 15, midi: 77, dur: 0.5 }, { beat: 15.5, midi: 74, dur: 0.6 }
+        ]
+      },
+      {
+        id: 'choucho',
+        title: 'ちょうちょう',
+        emoji: '🦋',
+        desc: 'やさしい ターアン に のって リズムを うとう！',
+        measures: [
+          [{ type: 'tan', lyric: 'ちょ' }, { type: 'tan', lyric: 'う' }, { type: 'taan', lyric: 'ちょー' }],
+          [{ type: 'tan', lyric: 'ちょ' }, { type: 'tan', lyric: 'う' }, { type: 'taan', lyric: 'ちょー' }],
+          [{ type: 'tan', lyric: 'な' }, { type: 'tan', lyric: 'の' }, { type: 'tan', lyric: 'は' }, { type: 'tan', lyric: 'に' }],
+          [{ type: 'tan', lyric: 'と' }, { type: 'tan', lyric: 'ま' }, { type: 'taan', lyric: 'れー' }]
+        ],
+        melody: [
+          { beat: 0, midi: 79, dur: 1 }, { beat: 1, midi: 76, dur: 1 }, { beat: 2, midi: 76, dur: 2 },
+          { beat: 4, midi: 77, dur: 1 }, { beat: 5, midi: 74, dur: 1 }, { beat: 6, midi: 74, dur: 2 },
+          { beat: 8, midi: 72, dur: 1 }, { beat: 9, midi: 74, dur: 1 }, { beat: 10, midi: 76, dur: 1 }, { beat: 11, midi: 77, dur: 1 },
+          { beat: 12, midi: 79, dur: 1 }, { beat: 13, midi: 79, dur: 1 }, { beat: 14, midi: 79, dur: 2 }
+        ]
+      }
+    ];
+
+    /* =========================================================================
+       4. アプリ状態＆ランタイム管理
+       ========================================================================= */
+    const State = {
+      mode: 'free', // 'free' | 'echo' | 'song'
+      instrument: 'castanet',
+      bpm: 95,
+      showWords: true,
+
+      // モード1：ためす・つくる（初期4しょうせつ＝16拍）
+      makerBars: 4,
+      makerBrush: 'tan',
+      makerSlots: [
+        'tan', 'tan', 'tata', 'tan',
+        'tan', 'tan', 'taan', 'taan_cont',
+        'tata', 'tan', 'tata', 'tan',
+        'tan', 'tata', 'tan', 'un'
+      ],
+      makerGuideOn: true,
+      makerMetroOn: true,
+      makerLoopOn: false,
+      makerPlaying: false,
+
+      // モード2：まねする
+      echoDiff: 'normal',
+      echoShowHint: true,
+      echoActive: false,
+      echoPhase: 'idle', // 'idle' | 'model' | 'count' | 'user' | 'result'
+      echoRound: 0,
+      echoTotal: 5,
+      echoPattern: ['tan', 'tata', 'tan', 'un'],
+      echoScores: [],
+      echoUserTaps: [],
+      echoUserStartTime: 0,
+
+      // モード3：あわせる
+      songId: 'kaeru',
+      songMelodyOn: true,
+      songGuideOn: true,
+      songMetroOn: true,
+      songPlaying: false
+    };
+
+    const Runtime = {
+      rafId: null,
+
+      // ためす・つくる再生管理
+      makerCountStart: 0,
+      makerMusicStart: 0,
+      makerCycleIdx: 0,
+      makerScheduledBeats: new Set(),
+      makerExpectedHits: [],
+      makerCounts: { perfect: 0, good: 0, miss: 0 },
+      makerExtraTaps: 0,
+
+      // まねする管理
+      echoExpected: [],
+      echoCardEval: {},
+
+      // あわせる管理
+      songStartTime: 0,
+      songMusicStart: 0,
+      songExpectedHits: [],
+      songCounts: { perfect: 0, good: 0, miss: 0 },
+      songExtraTaps: 0,
+
+      retryCallback: null,
+      confettiRaf: null
+    };
+
+    /* =========================================================================
+       4.5 設定の端末保存（localStorage）
+       ========================================================================= */
+    const SETTINGS_KEY = 'rhythmUchiLand.settings.v1';
+    const AppSettings = { naviVisible: true };
+
+    function persistSettings() {
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+          instrument: State.instrument,
+          bpm: State.bpm,
+          showWords: State.showWords,
+          makerBars: State.makerBars,
+          makerGuideOn: State.makerGuideOn,
+          makerMetroOn: State.makerMetroOn,
+          makerLoopOn: State.makerLoopOn,
+          echoDiff: State.echoDiff,
+          echoShowHint: State.echoShowHint,
+          songId: State.songId,
+          songMelodyOn: State.songMelodyOn,
+          songGuideOn: State.songGuideOn,
+          songMetroOn: State.songMetroOn,
+          mode: State.mode,
+          naviVisible: AppSettings.naviVisible
+        }));
+      } catch (e) { /* 保存できない環境でも そのまま遊べるようにする */ }
+    }
+
+    // 保存されていた設定を State へ復元（起動時・初期化の前に反映）
+    (function applySavedSettings() {
+      let s = null;
+      try { s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null'); } catch (e) { s = null; }
+      if (!s || typeof s !== 'object') return;
+      if (typeof s.instrument === 'string' && Instruments.some(x => x.id === s.instrument)) State.instrument = s.instrument;
+      if (typeof s.bpm === 'number' && isFinite(s.bpm)) State.bpm = Math.max(60, Math.min(120, Math.round(s.bpm)));
+      if (typeof s.showWords === 'boolean') State.showWords = s.showWords;
+      if ([1, 2, 4].indexOf(s.makerBars) >= 0) State.makerBars = s.makerBars;
+      if (typeof s.makerGuideOn === 'boolean') State.makerGuideOn = s.makerGuideOn;
+      if (typeof s.makerMetroOn === 'boolean') State.makerMetroOn = s.makerMetroOn;
+      if (typeof s.makerLoopOn === 'boolean') State.makerLoopOn = s.makerLoopOn;
+      if (['easy', 'normal', 'hard'].indexOf(s.echoDiff) >= 0) State.echoDiff = s.echoDiff;
+      if (typeof s.echoShowHint === 'boolean') State.echoShowHint = s.echoShowHint;
+      if (typeof s.songId === 'string' && Songs.some(x => x.id === s.songId)) State.songId = s.songId;
+      if (typeof s.songMelodyOn === 'boolean') State.songMelodyOn = s.songMelodyOn;
+      if (typeof s.songGuideOn === 'boolean') State.songGuideOn = s.songGuideOn;
+      if (typeof s.songMetroOn === 'boolean') State.songMetroOn = s.songMetroOn;
+      if (['free', 'echo', 'song'].indexOf(s.mode) >= 0) State.mode = s.mode;
+      if (typeof s.naviVisible === 'boolean') AppSettings.naviVisible = s.naviVisible;
+    })();
+
+    /* =========================================================================
+       5. 紙吹雪・エフェクト・共通ヘルパー
+       ========================================================================= */
+    function launchConfetti() {
+      const canvas = document.getElementById('confettiCanvas');
+      const ctx = canvas.getContext('2d');
+      stopConfetti();
+      canvas.classList.remove('hidden');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#0ea5e9', '#facc15', '#fb7185', '#10b981', '#38bdf8', '#a78bfa'];
+      const pieces = Array.from({ length: 95 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * canvas.height * 0.45,
+        w: 8 + Math.random() * 8,
+        h: 6 + Math.random() * 10,
+        vx: (Math.random() - 0.5) * 3.5,
+        vy: 2.6 + Math.random() * 3.8,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.18,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      }));
+
+      const start = performance.now();
+      const duration = 3400;
+
+      const draw = (now) => {
+        const elapsed = now - start;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const alpha = elapsed > duration - 700 ? Math.max(0, (duration - elapsed) / 700) : 1;
+        ctx.globalAlpha = alpha;
+
+        pieces.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+
+        if (elapsed < duration) {
+          Runtime.confettiRaf = requestAnimationFrame(draw);
+        } else {
+          stopConfetti();
+        }
+      };
+
+      Runtime.confettiRaf = requestAnimationFrame(draw);
+    }
+
+    function stopConfetti() {
+      if (Runtime.confettiRaf) {
+        cancelAnimationFrame(Runtime.confettiRaf);
+        Runtime.confettiRaf = null;
+      }
+      document.getElementById('confettiCanvas').classList.add('hidden');
+    }
+
+    function showToast(msg) {
+      const area = document.getElementById('toastArea');
+      const el = document.createElement('div');
+      el.className = 'bg-[#1e3a5f] text-white font-extrabold text-xs sm:text-sm px-4 py-2 rounded-2xl shadow-lg border-2 border-sky-300 pop-in';
+      el.textContent = msg;
+      area.appendChild(el);
+      setTimeout(() => {
+        el.style.transition = 'opacity 0.25s ease';
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 260);
+      }, 1900);
+    }
+
+    function triggerMainPadEffect(clientX = null, clientY = null) {
+      const padEl = document.getElementById('mainRhythmPad');
+      const iconEl = document.getElementById('mainPadIcon');
+      if (!padEl) return;
+
+      padEl.classList.remove('is-pressed');
+      void padEl.offsetWidth;
+      padEl.classList.add('is-pressed');
+      setTimeout(() => padEl.classList.remove('is-pressed'), 100);
+
+      if (iconEl) {
+        iconEl.classList.remove('icon-jump');
+        void iconEl.offsetWidth;
+        iconEl.classList.add('icon-jump');
+      }
+
+      const rect = padEl.getBoundingClientRect();
+      const x = clientX !== null ? (clientX - rect.left) : rect.width / 2;
+      const y = clientY !== null ? (clientY - rect.top) : rect.height / 2;
+
+      const ripple = document.createElement('span');
+      ripple.className = 'pad-ripple';
+      ripple.style.width = `${rect.height * 0.72}px`;
+      ripple.style.height = `${rect.height * 0.72}px`;
+      ripple.style.left = `${x}px`;
+      ripple.style.top = `${y}px`;
+      padEl.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 480);
+
+      const icons = ['♪', '♫', '♩', '✨'];
+      const palette = ['#0ea5e9', '#fb7185', '#10b981', '#f59e0b', '#8b5cf6'];
+      for (let i = 0; i < 4; i++) {
+        const sp = document.createElement('span');
+        sp.className = 'note-spark';
+        sp.textContent = icons[Math.floor(Math.random() * icons.length)];
+        sp.style.color = palette[Math.floor(Math.random() * palette.length)];
+        sp.style.left = `${x}px`;
+        sp.style.top = `${y}px`;
+        const ang = -Math.PI / 2 + (Math.random() - 0.5) * 2.1;
+        const dist = 48 + Math.random() * 52;
+        sp.style.setProperty('--dx', `${Math.cos(ang) * dist}px`);
+        sp.style.setProperty('--dy', `${Math.sin(ang) * dist - 14}px`);
+        sp.style.setProperty('--rot', `${(Math.random() - 0.5) * 44}deg`);
+        padEl.appendChild(sp);
+        setTimeout(() => sp.remove(), 700);
+      }
+    }
+
+    function showPadJudgePopup(text, colorClasses) {
+      if (text.indexOf('ばっちり') >= 0) setNaviExpression('happy');
+      else if (text.indexOf('いいよ') >= 0) setNaviExpression('encourage');
+      else if (text.indexOf('おしい') >= 0) setNaviExpression('troubled');
+      const wrap = document.getElementById('mainPadWrap');
+      if (!wrap) return;
+      const badge = document.createElement('div');
+      badge.className = `pad-judge-float px-4 py-1.5 rounded-full border-2 font-extrabold text-sm sm:text-base shadow-md ${colorClasses}`;
+      badge.textContent = text;
+      wrap.appendChild(badge);
+      setTimeout(() => badge.remove(), 740);
+    }
+
+    function setDockInfo(statusText, judgeHTML) {
+      if (statusText !== null) {
+        document.getElementById('dockStatusMsg').textContent = statusText;
+      }
+      if (judgeHTML !== null) {
+        document.getElementById('dockJudgeText').innerHTML = judgeHTML;
+      }
+    }
+
+    function slotsToCards(slots, offset = 0) {
+      const out = [];
+      for (let i = 0; i < slots.length; i++) {
+        if (slots[i] === 'taan_cont') continue;
+        const span = slots[i] === 'taan' ? 2 : 1;
+        out.push({ type: slots[i], beat: offset + i, span });
+      }
+      return out;
+    }
+
+    function clearHighlights(containerSel) {
+      document.querySelectorAll(`${containerSel} .beat-slot`).forEach(el => {
+        el.classList.remove('is-active-beat', 'is-hit-flash');
+      });
+    }
+
+    function stopAllPlayback() {
+      if (Runtime.rafId) {
+        cancelAnimationFrame(Runtime.rafId);
+        Runtime.rafId = null;
+      }
+      audio.stopScheduled();
+
+      if (State.makerPlaying) {
+        State.makerPlaying = false;
+        resetMakerPlayView();
+      }
+      if (State.echoActive) {
+        State.echoActive = false;
+        State.echoPhase = 'idle';
+        resetEchoView();
+      }
+      if (State.songPlaying) {
+        State.songPlaying = false;
+        resetSongPlayView();
+      }
+    }
+
+    /* =========================================================================
+       6. 共通ヘッダー・ツールバー・共通リズムパッド初期化
+       ========================================================================= */
+    function initCommon() {
+      // 楽器バー生成
+      const bar = document.getElementById('instrumentBar');
+      bar.innerHTML = '';
+      Instruments.forEach(inst => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.inst = inst.id;
+        btn.className = 'inst-btn btn-pop flex items-center gap-1.5 px-2.5 py-1 rounded-xl border-2 font-extrabold text-xs whitespace-nowrap';
+        btn.innerHTML = `<span class="w-6 h-6 inline-block flex-shrink-0">${inst.svg}</span><span>${inst.name}</span>`;
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          selectInstrument(inst.id, true);
+        });
+        bar.appendChild(btn);
+      });
+
+      // モードタブ
+      document.querySelectorAll('.mode-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          tab.blur();
+          switchMode(tab.dataset.mode);
+        });
+      });
+
+      // テンポスライダー＆プリセット（75 / 95 / 115）
+      const slider = document.getElementById('tempoSlider');
+      slider.addEventListener('input', () => setTempo(parseInt(slider.value, 10)));
+      document.querySelectorAll('.tempo-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          btn.blur();
+          setTempo(parseInt(btn.dataset.bpm, 10));
+        });
+      });
+
+      // リズムことばON/OFF
+      document.getElementById('btnSyllables').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        State.showWords = !State.showWords;
+        updateSyllableBtn();
+        renderMakerScore();
+        renderEchoGrid();
+        renderSongScore();
+      });
+
+      // スマホ用音確認
+      document.getElementById('btnAudioCheck').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        audio.unlock();
+        audio.playInstrument(State.instrument);
+        showToast('🔊 おとが なるよ！');
+      });
+
+      // 全モード共通・下部の大きなリズムパッド
+      document.getElementById('mainRhythmPad').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        handleMainPadTap(e.clientX, e.clientY);
+      });
+
+      // 結果モーダル
+      document.getElementById('btnResClose').addEventListener('click', closeResultModal);
+      document.getElementById('btnResRetry').addEventListener('click', () => {
+        closeResultModal();
+        if (typeof Runtime.retryCallback === 'function') Runtime.retryCallback();
+      });
+
+      selectInstrument(State.instrument, false);
+      setTempo(State.bpm, false);
+      updateSyllableBtn();
+      switchMode(State.mode);
+    }
+
+    function selectInstrument(instId, preview = true) {
+      State.instrument = instId;
+      const inst = Instruments.find(x => x.id === instId) || Instruments[0];
+
+      document.querySelectorAll('.inst-btn').forEach(btn => {
+        const active = btn.dataset.inst === instId;
+        btn.className = active
+          ? 'inst-btn btn-pop flex items-center gap-1.5 px-2.5 py-1 rounded-xl border-2 font-extrabold text-xs whitespace-nowrap bg-sky-500 border-sky-600 text-white shadow-sm'
+          : 'inst-btn btn-pop flex items-center gap-1.5 px-2.5 py-1 rounded-xl border-2 font-extrabold text-xs whitespace-nowrap bg-white border-sky-200 text-[#1e3a5f] hover:bg-sky-50';
+      });
+
+      document.getElementById('dockInstBadge').textContent = inst.name;
+      document.getElementById('mainPadIcon').innerHTML = inst.svg;
+
+      if (preview) audio.playInstrument(instId);
+      persistSettings();
+    }
+
+    function setTempo(bpm, restartIfPlaying = true) {
+      State.bpm = Math.max(60, Math.min(120, bpm));
+      document.getElementById('tempoSlider').value = State.bpm;
+      document.getElementById('tempoBadge').textContent = `${State.bpm} BPM`;
+
+      document.querySelectorAll('.tempo-preset').forEach(btn => {
+        const val = parseInt(btn.dataset.bpm, 10);
+        const match = Math.abs(State.bpm - val) <= 4;
+        btn.className = match
+          ? 'tempo-preset btn-pop px-2 py-0.5 rounded-lg border-2 border-sky-500 bg-sky-500 text-white text-[11px] font-extrabold'
+          : 'tempo-preset btn-pop px-2 py-0.5 rounded-lg border border-sky-200 bg-white text-[#1e3a5f] text-[11px] font-extrabold hover:bg-sky-100';
+      });
+
+      if (restartIfPlaying && State.makerPlaying && State.makerLoopOn) {
+        startMakerPlay();
+      }
+      persistSettings();
+    }
+
+    function updateSyllableBtn() {
+      const btn = document.getElementById('btnSyllables');
+      const lbl = document.getElementById('btnSyllablesLabel');
+      if (State.showWords) {
+        btn.className = 'btn-pop px-3 py-1.5 rounded-xl border-2 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm whitespace-nowrap bg-emerald-500 border-emerald-600 text-white';
+        lbl.textContent = 'リズムことば：ON';
+      } else {
+        btn.className = 'btn-pop px-3 py-1.5 rounded-xl border-2 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm whitespace-nowrap bg-white border-sky-200 text-[#1e3a5f]';
+        lbl.textContent = 'リズムことば：OFF';
+      }
+      persistSettings();
+    }
+
+    function switchMode(nextMode) {
+      stopAllPlayback();
+      State.mode = nextMode;
+
+      const styles = {
+        free: { on: 'bg-sky-500 border-sky-700 text-white shadow-md', off: 'bg-white border-sky-200 text-[#1e3a5f] hover:bg-sky-50' },
+        echo: { on: 'bg-rose-500 border-rose-700 text-white shadow-md', off: 'bg-white border-sky-200 text-[#1e3a5f] hover:bg-rose-50' },
+        song: { on: 'bg-emerald-500 border-emerald-700 text-white shadow-md', off: 'bg-white border-sky-200 text-[#1e3a5f] hover:bg-emerald-50' }
+      };
+
+      document.querySelectorAll('.mode-tab').forEach(tab => {
+        const m = tab.dataset.mode;
+        const s = styles[m];
+        tab.className = `mode-tab btn-pop rounded-2xl py-2 px-2 sm:px-3 font-extrabold text-xs sm:text-base flex items-center justify-center gap-1.5 border-2 border-b-4 ${m === nextMode ? s.on : s.off}`;
+      });
+
+      document.getElementById('viewFree').classList.toggle('hidden', nextMode !== 'free');
+      document.getElementById('viewEcho').classList.toggle('hidden', nextMode !== 'echo');
+      document.getElementById('viewSong').classList.toggle('hidden', nextMode !== 'song');
+
+      if (nextMode === 'free') {
+        renderMakerScore();
+        setDockInfo('パッドを たたいて ためせるよ！ スタートで じぶんのリズムに あわせよう', '🎵 じゅんび OK！');
+      } else if (nextMode === 'echo') {
+        renderEchoGrid();
+        setDockInfo('「きみの ばん！」になったら まねして たたこう！', '👂 みみを すまそう');
+      } else if (nextMode === 'song') {
+        renderSongScore();
+        setDockInfo('ひかる おんぷと かしに あわせて パッドを たたこう！', '🎵 じゅんび OK！');
+      }
+      setNaviExpression('normal');
+      persistSettings();
+    }
+
+    // 共通リズムパッド入力ハンドラ
+    function handleMainPadTap(clientX = null, clientY = null) {
+      audio.unlock();
+      audio.playInstrument(State.instrument);
+      triggerMainPadEffect(clientX, clientY);
+
+      if (State.mode === 'free') {
+        handleMakerTap();
+      } else if (State.mode === 'echo') {
+        handleEchoTap();
+      } else if (State.mode === 'song') {
+        handleSongTap();
+      }
+    }
+
+    /* =========================================================================
+       7. モード1：「ためす・つくる」（最大4小節・16拍＆あわせる統一デザイン）
+       ========================================================================= */
+    function initFreeMode() {
+      // 小節数切替（1 / 2 / 4しょうせつ）
+      document.querySelectorAll('.maker-bars-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          btn.blur();
+          setMakerBars(parseInt(btn.dataset.bars, 10));
+        });
+      });
+
+      // 音符ブラシパレット生成
+      renderMakerBrushes();
+
+      // プリセット＆クリア
+      document.querySelectorAll('.maker-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          btn.blur();
+          applyMakerPreset(btn.dataset.preset);
+        });
+      });
+      document.getElementById('btnMakerClear').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        if (State.makerPlaying) stopAllPlayback();
+        State.makerSlots = new Array(16).fill('un');
+        renderMakerScore();
+        showToast('🧹 ぜんぶ ウン（おやすみ）に したよ');
+      });
+
+      // 再生オプション（おてほん／メトロノーム／ループ）
+      document.getElementById('btnMakerGuide').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        State.makerGuideOn = !State.makerGuideOn;
+        updateMakerToggleBtns();
+      });
+      document.getElementById('btnMakerMetro').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        State.makerMetroOn = !State.makerMetroOn;
+        updateMakerToggleBtns();
+      });
+      document.getElementById('btnMakerLoop').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        State.makerLoopOn = !State.makerLoopOn;
+        updateMakerToggleBtns();
+      });
+
+      // スタート／ストップ
+      document.getElementById('btnMakerStart').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        startMakerPlay();
+      });
+      document.getElementById('btnMakerStop').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        stopAllPlayback();
+        setDockInfo('パッドを たたいて ためせるよ！ スタートで じぶんのリズムに あわせよう', '⏹️ ストップしたよ');
+      });
+
+      setMakerBars(State.makerBars);
+      updateMakerToggleBtns();
+    }
+
+    function setMakerBars(bars) {
+      if (State.makerPlaying) stopAllPlayback();
+      State.makerBars = bars;
+      document.querySelectorAll('.maker-bars-btn').forEach(btn => {
+        const active = parseInt(btn.dataset.bars, 10) === bars;
+        btn.className = active
+          ? 'maker-bars-btn btn-pop px-2.5 py-1 rounded-lg text-xs font-extrabold bg-sky-500 text-white shadow-sm'
+          : 'maker-bars-btn btn-pop px-2.5 py-1 rounded-lg text-xs font-extrabold text-[#1e3a5f] hover:bg-white/70';
+      });
+      renderMakerScore();
+      persistSettings();
+    }
+
+    function renderMakerBrushes() {
+      const bar = document.getElementById('makerBrushBar');
+      bar.innerHTML = '';
+      NoteCycle.forEach(key => {
+        const d = NoteDefs[key];
+        const active = State.makerBrush === key;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `btn-pop px-2.5 py-1 rounded-xl border-2 font-extrabold text-xs flex items-center gap-1.5 shadow-sm ${active ? d.pillOn : d.pillOff}`;
+        btn.innerHTML = `
+          ${getNoteSVG(key, key === 'taan' ? 'w-7 h-5' : 'w-5 h-5', active ? '#ffffff' : '#1e3a5f')}
+          <span>${d.word}</span>
+        `;
+        btn.addEventListener('click', () => {
+          btn.blur();
+          State.makerBrush = key;
+          renderMakerBrushes();
+        });
+        bar.appendChild(btn);
+      });
+    }
+
+    function updateMakerToggleBtns() {
+      const setBtn = (el, on, onCls, label) => {
+        el.className = `btn-pop px-2.5 py-1.5 rounded-xl border-2 text-xs font-extrabold ${on ? onCls : 'bg-white border-sky-200 text-[#1e3a5f]'}`;
+        el.textContent = `${label}：${on ? 'ON' : 'OFF'}`;
+      };
+      setBtn(document.getElementById('btnMakerGuide'), State.makerGuideOn, 'bg-amber-400 border-amber-500 text-[#1e3a5f]', '🥁 おてほん');
+      setBtn(document.getElementById('btnMakerMetro'), State.makerMetroOn, 'bg-sky-500 border-sky-600 text-white', '⏱️ メトロノーム');
+      setBtn(document.getElementById('btnMakerLoop'),  State.makerLoopOn,  'bg-rose-500 border-rose-600 text-white', '🔁 ループ');
+      persistSettings();
+    }
+
+    /**
+     * 楽譜上の拍タップ時の安全な音符配置
+     * - 選択中ブラシと違う音符ならブラシを配置
+     * - すでに同じ音符が置かれている場合は次の音符（タン→タタ→ウン→ターアン）に切替
+     * - 二分音符（ターアン）は小節内で2拍を確実に占有し、小節末(4拍目)では3〜4拍目へ自然調整
+     */
+    function editMakerSlot(beatIdx) {
+      if (State.makerPlaying) {
+        stopAllPlayback();
+      }
+      if (State.makerSlots[beatIdx] === 'taan_cont') {
+        beatIdx = Math.max(0, beatIdx - 1);
+      }
+
+      const currentType = State.makerSlots[beatIdx];
+      let nextType = State.makerBrush;
+
+      if (currentType === State.makerBrush) {
+        const nextIdx = (NoteCycle.indexOf(currentType) + 1) % NoteCycle.length;
+        nextType = NoteCycle[nextIdx];
+      }
+
+      const barStart = Math.floor(beatIdx / 4) * 4;
+      const barEnd = barStart + 4;
+
+      if (nextType === 'taan') {
+        // 小節の4拍目（末尾）にターアンが来た場合は3〜4拍目に自動調整
+        let target = beatIdx;
+        if (target === barEnd - 1) target = barEnd - 2;
+
+        // targetが既存のtaanの後半(taan_cont)だった場合、前の拍のtaanを解除
+        if (State.makerSlots[target] === 'taan_cont' && target > barStart) {
+          State.makerSlots[target - 1] = 'un';
+        }
+        // target+1が別のtaanの開始だった場合、その次の拍(taan_cont)を解除
+        if (target + 1 < barEnd && State.makerSlots[target + 1] === 'taan' && target + 2 < barEnd) {
+          State.makerSlots[target + 2] = 'un';
+        }
+
+        State.makerSlots[target] = 'taan';
+        State.makerSlots[target + 1] = 'taan_cont';
+      } else {
+        // 元がtaanだった場合は後半のtaan_contを休符(un)に戻す
+        if (State.makerSlots[beatIdx] === 'taan' && beatIdx + 1 < barEnd) {
+          State.makerSlots[beatIdx + 1] = 'un';
+        }
+        State.makerSlots[beatIdx] = nextType;
+      }
+
+      // 軽い確認音プレビュー
+      if (nextType === 'tan' || nextType === 'taan') {
+        audio.playInstrument(State.instrument, null, 0.78);
+      } else if (nextType === 'tata') {
+        audio.playInstrument(State.instrument, null, 0.78);
+        setTimeout(() => audio.playInstrument(State.instrument, null, 0.72), 150);
+      }
+
+      renderMakerScore();
+    }
+
+    function applyMakerPreset(kind) {
+      if (State.makerPlaying) stopAllPlayback();
+
+      const presets = {
+        march: [
+          'tan', 'tan', 'tata', 'tan',
+          'tan', 'tan', 'taan', 'taan_cont',
+          'tan', 'tata', 'tan', 'tata',
+          'tan', 'tan', 'tan', 'un'
+        ],
+        skip: [
+          'tata', 'tan', 'tata', 'tan',
+          'tata', 'tata', 'tan', 'un',
+          'tata', 'tan', 'tata', 'tan',
+          'tata', 'tan', 'taan', 'taan_cont'
+        ],
+        matsuri: [
+          'tan', 'tata', 'tata', 'un',
+          'tata', 'tan', 'tata', 'un',
+          'tata', 'tata', 'tan', 'tata',
+          'tan', 'tata', 'tan', 'un'
+        ]
+      };
+
+      if (kind === 'random') {
+        const out = [];
+        for (let m = 0; m < 4; m++) {
+          let b = 0;
+          const bar = [];
+          while (b < 4) {
+            const opts = b <= 2 ? ['tan', 'tata', 'un', 'taan'] : ['tan', 'tata', 'un'];
+            const pick = opts[Math.floor(Math.random() * opts.length)];
+            if (pick === 'taan') { bar.push('taan', 'taan_cont'); b += 2; }
+            else { bar.push(pick); b += 1; }
+          }
+          if (bar.every(x => x === 'un')) bar[0] = 'tan';
+          out.push(...bar);
+        }
+        State.makerSlots = out;
+        showToast('🎲 4しょうせつ ランダムに つくったよ！');
+      } else if (presets[kind]) {
+        State.makerSlots = [...presets[kind]];
+        const names = { march: 'マーチ', skip: 'スキップ', matsuri: 'おまつり' };
+        showToast(`✨ 「${names[kind]}」のリズムに したよ！`);
+      }
+
+      renderMakerScore();
+    }
+
+    // 「あわせる」と完全に統一されたスコアカード描画（1 / 2 / 4小節対応）
+    function renderMakerScore() {
+      const wrap = document.getElementById('makerScoreGrid');
+      wrap.innerHTML = '';
+
+      const bars = State.makerBars;
+      const rows = bars === 4 ? 2 : 1;
+
+      for (let row = 0; row < rows; row++) {
+        const line = document.createElement('div');
+        line.className = 'flex items-stretch gap-1.5 sm:gap-2 staff-lines py-1.5 px-1 rounded-xl border border-sky-100';
+
+        // 4/4拍子記号（1段目）または段マーク
+        const left = document.createElement('div');
+        left.className = 'w-6 sm:w-7 flex-shrink-0 flex flex-col items-center justify-center font-extrabold text-[#1e3a5f] leading-none';
+        left.innerHTML = row === 0
+          ? '<span class="text-xs sm:text-sm">4</span><span class="border-t-2 border-[#1e3a5f] w-3.5 my-0.5"></span><span class="text-xs sm:text-sm">4</span>'
+          : '<span class="text-xs text-sky-400">2だん</span>';
+        line.appendChild(left);
+
+        const barsInRow = bars === 1 ? 1 : 2;
+        const pair = document.createElement('div');
+        pair.className = barsInRow === 1
+          ? 'flex-1 grid grid-cols-1 max-w-xl mx-auto'
+          : 'flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2';
+
+        for (let mOff = 0; mOff < barsInRow; mOff++) {
+          const mIdx = row * 2 + mOff;
+          const offset = mIdx * 4;
+          const cards = slotsToCards(State.makerSlots.slice(offset, offset + 4), offset);
+
+          const isLastMeasure = mIdx === bars - 1;
+          const barBox = document.createElement('div');
+          const barLine = isLastMeasure
+            ? 'border-r-4 border-double border-[#1e3a5f] pr-2'
+            : 'sm:border-r-2 border-sky-300 sm:pr-2';
+          barBox.className = `relative pt-3.5 ${barLine}`;
+
+          // 小節番号バッジ（1〜4）
+          const mBadge = document.createElement('span');
+          mBadge.className = 'absolute top-0 left-1 text-[10px] font-extrabold text-sky-600 bg-sky-50 border border-sky-200 px-1.5 rounded-md leading-tight';
+          mBadge.textContent = `${mIdx + 1}`;
+          barBox.appendChild(mBadge);
+
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-4 gap-1.5';
+
+          cards.forEach(c => {
+            const d = NoteDefs[c.type];
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.id = `mCard_${c.beat}`;
+            btn.dataset.beat = c.beat;
+            btn.className = `beat-slot btn-pop ${c.span === 2 ? 'col-span-2' : 'col-span-1'} rounded-xl border-2 border-sky-200 hover:border-sky-400 bg-white/95 py-1.5 px-0.5 flex flex-col items-center justify-center min-h-[76px] sm:min-h-[84px] relative`;
+            btn.innerHTML = `
+              <span class="mc-badge hidden absolute -top-2 -right-1 w-5 h-5 rounded-full items-center justify-center text-[10px] font-extrabold shadow"></span>
+              ${getNoteSVG(c.type, c.span === 2 ? 'w-14 h-9 sm:w-16 sm:h-10' : 'w-9 h-9 sm:w-10 sm:h-10')}
+              ${State.showWords ? `<span class="text-[10px] sm:text-[11px] font-extrabold leading-tight mt-0.5" style="color:${d.color}">${d.word}</span>` : ''}
+            `;
+            btn.addEventListener('click', () => {
+              btn.blur();
+              editMakerSlot(c.beat);
+            });
+            grid.appendChild(btn);
+          });
+
+          barBox.appendChild(grid);
+          pair.appendChild(barBox);
+        }
+
+        line.appendChild(pair);
+        wrap.appendChild(line);
+      }
+    }
+
+    function buildMakerExpectedHits(cycleStartTime, beatSec, totalBeats) {
+      const hits = [];
+      for (let b = 0; b < totalBeats; b++) {
+        const s = State.makerSlots[b];
+        if (s === 'tan' || s === 'taan') {
+          hits.push({ beat: b, cardBeat: b, time: cycleStartTime + b * beatSec, judged: false });
+        } else if (s === 'tata') {
+          hits.push({ beat: b, cardBeat: b, time: cycleStartTime + b * beatSec, judged: false });
+          hits.push({ beat: b + 0.5, cardBeat: b, time: cycleStartTime + (b + 0.5) * beatSec, judged: false });
+        }
+      }
+      return hits;
+    }
+
+    function clearMakerCardBadges() {
+      document.querySelectorAll('#makerScoreGrid .mc-badge').forEach(el => {
+        el.className = 'mc-badge hidden absolute -top-2 -right-1 w-5 h-5 rounded-full items-center justify-center text-[10px] font-extrabold shadow';
+        el.textContent = '';
+      });
+    }
+
+    function startMakerPlay() {
+      const ctx = audio.unlock();
+      if (!ctx) return;
+
+      stopAllPlayback();
+      State.makerPlaying = true;
+      Runtime.makerCounts = { perfect: 0, good: 0, miss: 0 };
+      Runtime.makerExtraTaps = 0;
+      Runtime.makerCycleIdx = 0;
+      Runtime.makerScheduledBeats = new Set();
+
+      document.getElementById('btnMakerStart').classList.add('hidden');
+      document.getElementById('btnMakerStop').classList.remove('hidden');
+      document.getElementById('makerScoreLive').textContent = 'ばっちり 0 ／ いいよ 0';
+      clearMakerCardBadges();
+
+      const totalBeats = State.makerBars * 4;
+      const beatSec = 60 / State.bpm;
+      const countStart = ctx.currentTime + 0.08;
+      const musicStart = countStart + 4 * beatSec;
+
+      Runtime.makerCountStart = countStart;
+      Runtime.makerMusicStart = musicStart;
+      Runtime.makerExpectedHits = buildMakerExpectedHits(musicStart, beatSec, totalBeats);
+
+      // カウントイン4拍を予約
+      for (let i = 0; i < 4; i++) {
+        audio.playMetronome(i === 0, countStart + i * beatSec);
+      }
+
+      const countBox = document.getElementById('makerCountBox');
+      const countDigit = document.getElementById('makerCountDigit');
+      const missWin = Math.min(0.26, beatSec * 0.38);
+      let lastCount = -1;
+
+      setDockInfo('1・2・3・4 の あとに はじまるよ！', '⏱️ カウントイン…');
+
+      const tick = () => {
+        if (!State.makerPlaying) return;
+        const now = ctx.currentTime;
+
+        if (now < musicStart) {
+          countBox.classList.remove('hidden');
+          const c = Math.min(3, Math.max(0, Math.floor((now - countStart) / beatSec)));
+          if (c !== lastCount) {
+            lastCount = c;
+            countDigit.textContent = `${c + 1}`;
+            countDigit.classList.remove('pop-in');
+            void countDigit.offsetWidth;
+            countDigit.classList.add('pop-in');
+          }
+        } else {
+          countBox.classList.add('hidden');
+
+          const elapsed = now - musicStart;
+          const totalBeatFloat = elapsed / beatSec;
+
+          // ループOFF時の終了チェック
+          if (!State.makerLoopOn && now >= musicStart + totalBeats * beatSec + 0.32) {
+            finishMakerPlay();
+            return;
+          }
+
+          // 先読みオーディオ予約（0.15秒先まで）
+          const aheadBeat = Math.floor((elapsed + 0.15) / beatSec);
+          const maxScheduleBeat = State.makerLoopOn ? aheadBeat : Math.min(totalBeats - 1, aheadBeat);
+
+          for (let absB = Math.max(0, Math.floor(totalBeatFloat)); absB <= maxScheduleBeat; absB++) {
+            if (!Runtime.makerScheduledBeats.has(absB)) {
+              Runtime.makerScheduledBeats.add(absB);
+              const t = musicStart + absB * beatSec;
+              const pos = absB % totalBeats;
+
+              if (State.makerMetroOn) {
+                audio.playMetronome((pos % 4) === 0, t);
+              }
+              if (State.makerGuideOn) {
+                const s = State.makerSlots[pos];
+                if (s === 'tan' || s === 'taan') {
+                  audio.playInstrument(State.instrument, t, 0.55);
+                } else if (s === 'tata') {
+                  audio.playInstrument(State.instrument, t, 0.55);
+                  audio.playInstrument(State.instrument, t + beatSec * 0.5, 0.5);
+                }
+              }
+            }
+          }
+
+          // ループ周回が切り替わったときの判定リセット
+          const curCycle = Math.floor(totalBeatFloat / totalBeats);
+          if (State.makerLoopOn && curCycle > Runtime.makerCycleIdx) {
+            Runtime.makerCycleIdx = curCycle;
+            const cycleStart = musicStart + curCycle * totalBeats * beatSec;
+            Runtime.makerExpectedHits = buildMakerExpectedHits(cycleStart, beatSec, totalBeats);
+            clearMakerCardBadges();
+          }
+
+          // ハイライト更新
+          const posBeat = Math.min(totalBeats - 1, Math.floor(totalBeatFloat) % totalBeats);
+          const activeCardBeat = State.makerSlots[posBeat] === 'taan_cont' ? posBeat - 1 : posBeat;
+          const nearHit = Runtime.makerExpectedHits.some(h => Math.abs(now - h.time) < 0.085);
+
+          document.querySelectorAll('#makerScoreGrid .beat-slot').forEach(el => {
+            const isCur = parseInt(el.dataset.beat, 10) === activeCardBeat;
+            el.classList.toggle('is-active-beat', isCur);
+            el.classList.toggle('is-hit-flash', isCur && nearHit);
+          });
+
+          // 未入力の過ぎた打点をmiss処理
+          Runtime.makerExpectedHits.forEach(h => {
+            if (!h.judged && now - h.time > missWin) {
+              h.judged = true;
+              Runtime.makerCounts.miss++;
+            }
+          });
+        }
+
+        Runtime.rafId = requestAnimationFrame(tick);
+      };
+
+      Runtime.rafId = requestAnimationFrame(tick);
+    }
+
+    function handleMakerTap() {
+      const ctx = audio.unlock();
+      if (!State.makerPlaying || !ctx) {
+        // 停止中は自由に楽器の音を試せる（「ためす」機能）
+        const inst = Instruments.find(x => x.id === State.instrument);
+        setDockInfo('じゆうに たたいて おとを ためしているよ！', `🎵 ${inst ? inst.name : ''} のおと！`);
+        return;
+      }
+
+      const now = ctx.currentTime;
+      const beatSec = 60 / State.bpm;
+      if (now < Runtime.makerMusicStart - 0.22) return;
+
+      const perfectWin = Math.min(0.145, beatSec * 0.22);
+      const goodWin = Math.min(0.25, beatSec * 0.37);
+
+      let best = null;
+      let bestDiff = Infinity;
+      for (const h of Runtime.makerExpectedHits) {
+        if (h.judged) continue;
+        const d = Math.abs(now - h.time);
+        if (d < bestDiff) { bestDiff = d; best = h; }
+      }
+
+      if (best && bestDiff <= goodWin) {
+        best.judged = true;
+        if (bestDiff <= perfectWin) {
+          Runtime.makerCounts.perfect++;
+          showPadJudgePopup('◎ ばっちり！', 'bg-rose-500 border-rose-200 text-white');
+          setDockInfo('そのちょうし！ リズムにのってるね！', '<span class="text-rose-500">◎ ばっちり！</span>');
+          markCardBadge(`mCard_${best.cardBeat}`, '.mc-badge', '◎', 'bg-rose-500 text-white');
+        } else {
+          Runtime.makerCounts.good++;
+          showPadJudgePopup('○ いいよ！', 'bg-emerald-500 border-emerald-200 text-white');
+          setDockInfo('いいかんじ！ つぎのおんぷも たたこう！', '<span class="text-emerald-600">○ いいよ！</span>');
+          markCardBadge(`mCard_${best.cardBeat}`, '.mc-badge', '○', 'bg-emerald-500 text-white');
+        }
+      } else {
+        Runtime.makerExtraTaps++;
+        showPadJudgePopup('△ おしい！', 'bg-sky-500 border-sky-200 text-white');
+        setDockInfo('ひかる おんぷを よくみて たたいてみよう！', '<span class="text-sky-600">△ おしい！</span>');
+      }
+
+      document.getElementById('makerScoreLive').textContent =
+        `ばっちり ${Runtime.makerCounts.perfect} ／ いいよ ${Runtime.makerCounts.good}`;
+    }
+
+    function finishMakerPlay() {
+      State.makerPlaying = false;
+      resetMakerPlayView();
+
+      const total = Runtime.makerExpectedHits.length;
+      const p = Runtime.makerCounts.perfect;
+      const g = Runtime.makerCounts.good;
+      const m = Math.max(0, total - p - g);
+
+      let score = 100;
+      if (total > 0) {
+        const raw = (p * 1.0 + g * 0.78) - Math.min(total * 0.18, Runtime.makerExtraTaps * 0.14);
+        score = Math.max(0, Math.min(100, Math.round((raw / total) * 100)));
+      } else {
+        score = Runtime.makerExtraTaps === 0 ? 100 : Math.max(40, 100 - Runtime.makerExtraTaps * 15);
+      }
+
+      let tier = 'try';
+      let stars = '⭐';
+      let msg = 'さいごまで たたけたね！ 「ループ」を ONにして くりかえし れんしゅうするのも おすすめだよ！';
+      if (score >= 85) {
+        tier = 'great';
+        stars = '⭐⭐⭐';
+        msg = 'じぶんで つくった リズムを ばっちり えんそう できたね！ はなまる！';
+      } else if (score >= 60) {
+        tier = 'good';
+        stars = '⭐⭐';
+        msg = 'とっても たのしい リズムだったよ！ もういちど やると さらに じょうずに なるよ！';
+      }
+
+      audio.playSE('fanfare');
+      launchConfetti();
+      openResultModal({
+        title: `🥁 じぶんのリズム（${State.makerBars}しょうせつ）かんそう！`,
+        stars,
+        tier,
+        detailsHTML: `
+          <div class="text-2xl text-sky-600">${score} てん</div>
+          <div class="flex justify-center gap-3 text-xs sm:text-sm pt-1">
+            <span class="text-rose-500">◎ ばっちり：${p}</span>
+            <span class="text-emerald-600">○ いいよ：${g}</span>
+            <span class="text-sky-600">△ おしい：${m + Runtime.makerExtraTaps}</span>
+          </div>
+        `,
+        message: msg,
+        onRetry: () => startMakerPlay()
+      });
+    }
+
+    function resetMakerPlayView() {
+      document.getElementById('makerCountBox').classList.add('hidden');
+      document.getElementById('btnMakerStart').classList.remove('hidden');
+      document.getElementById('btnMakerStop').classList.add('hidden');
+      clearHighlights('#makerScoreGrid');
+    }
+
+    /* =========================================================================
+       8. モード2：「まねする」（おてほんを きく → カウントイン → きみの ばん！）
+       ========================================================================= */
+    function initEchoMode() {
+      document.querySelectorAll('.echo-diff').forEach(btn => {
+        btn.addEventListener('click', () => {
+          btn.blur();
+          if (State.echoActive) {
+            showToast('ゲームを やめてから なんいどを かえてね！');
+            return;
+          }
+          State.echoDiff = btn.dataset.diff;
+          State.echoPattern = pickEchoPattern(State.echoDiff);
+          Runtime.echoCardEval = {};
+          updateEchoDiffBtns();
+          renderEchoGrid();
+        });
+      });
+
+      document.getElementById('btnEchoHint').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        State.echoShowHint = !State.echoShowHint;
+        updateEchoHintBtn();
+        renderEchoGrid();
+      });
+
+      document.getElementById('btnEchoStart').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        startEchoGame();
+      });
+
+      document.getElementById('btnEchoReplay').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        runEchoQuestion(true);
+      });
+
+      document.getElementById('btnEchoNext').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        if (State.echoRound + 1 < State.echoTotal) {
+          State.echoRound++;
+          runEchoQuestion(false);
+        } else {
+          finishEchoGame();
+        }
+      });
+
+      document.getElementById('btnEchoStop').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        stopAllPlayback();
+        showToast('まねっこゲームを とめたよ');
+      });
+
+      updateEchoDiffBtns();
+      updateEchoHintBtn();
+      renderEchoProgress();
+      renderEchoGrid();
+    }
+
+    function updateEchoDiffBtns() {
+      document.querySelectorAll('.echo-diff').forEach(btn => {
+        const on = btn.dataset.diff === State.echoDiff;
+        btn.className = on
+          ? 'echo-diff btn-pop px-2.5 py-1 rounded-xl border-2 text-xs font-extrabold bg-rose-500 border-rose-600 text-white shadow-sm'
+          : 'echo-diff btn-pop px-2.5 py-1 rounded-xl border-2 text-xs font-extrabold bg-white border-sky-200 text-[#1e3a5f] hover:bg-rose-50';
+      });
+      persistSettings();
+    }
+
+    function updateEchoHintBtn() {
+      const btn = document.getElementById('btnEchoHint');
+      if (State.echoShowHint) {
+        btn.className = 'btn-pop px-2.5 py-1 rounded-xl border-2 text-xs font-extrabold flex items-center gap-1 bg-sky-100 border-sky-300 text-[#1e3a5f]';
+        btn.innerHTML = '<span>👀</span><span>がくふヒント：みる</span>';
+      } else {
+        btn.className = 'btn-pop px-2.5 py-1 rounded-xl border-2 text-xs font-extrabold flex items-center gap-1 bg-indigo-500 border-indigo-600 text-white';
+        btn.innerHTML = '<span>👂</span><span>がくふヒント：かくす</span>';
+      }
+      persistSettings();
+    }
+
+    function renderEchoProgress() {
+      const box = document.getElementById('echoProgress');
+      box.innerHTML = '';
+      for (let i = 0; i < State.echoTotal; i++) {
+        const sc = State.echoScores[i];
+        const d = document.createElement('span');
+        let cls = 'w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold border-2 ';
+        let txt = `${i + 1}`;
+        if (sc === 'perfect') { cls += 'bg-rose-500 border-rose-600 text-white'; txt = '◎'; }
+        else if (sc === 'good') { cls += 'bg-emerald-500 border-emerald-600 text-white'; txt = '○'; }
+        else if (sc === 'try') { cls += 'bg-sky-400 border-sky-500 text-white'; txt = '△'; }
+        else if (State.echoActive && i === State.echoRound) { cls += 'bg-amber-200 border-amber-500 text-[#1e3a5f] scale-110'; }
+        else { cls += 'bg-white border-sky-200 text-sky-400'; }
+        d.className = cls;
+        d.textContent = txt;
+        box.appendChild(d);
+      }
+    }
+
+    function pickEchoPattern(diff) {
+      const bank = {
+        easy: [
+          ['tan', 'tan', 'tan', 'un'],
+          ['tan', 'un', 'tan', 'un'],
+          ['tan', 'tan', 'un', 'tan'],
+          ['tan', 'un', 'tan', 'tan'],
+          ['un', 'tan', 'tan', 'tan'],
+          ['tan', 'tan', 'tan', 'tan']
+        ],
+        normal: [
+          ['tan', 'tata', 'tan', 'un'],
+          ['tata', 'tan', 'tata', 'un'],
+          ['tan', 'tan', 'tata', 'tan'],
+          ['tata', 'tata', 'tan', 'un'],
+          ['tan', 'tata', 'tata', 'tan'],
+          ['tan', 'un', 'tata', 'tan'],
+          ['tata', 'un', 'tan', 'tan']
+        ],
+        hard: [
+          ['tan', 'tata', 'taan', 'taan_cont'],
+          ['taan', 'taan_cont', 'tata', 'tan'],
+          ['tata', 'tan', 'taan', 'taan_cont'],
+          ['taan', 'taan_cont', 'tan', 'un'],
+          ['tata', 'tata', 'taan', 'taan_cont'],
+          ['tan', 'taan', 'taan_cont', 'tan'],
+          ['tata', 'un', 'taan', 'taan_cont']
+        ]
+      };
+      const arr = bank[diff] || bank.normal;
+      let chosen = arr[Math.floor(Math.random() * arr.length)];
+      if (JSON.stringify(chosen) === JSON.stringify(State.echoPattern) && arr.length > 1) {
+        chosen = arr[(arr.indexOf(chosen) + 1) % arr.length];
+      }
+      return [...chosen];
+    }
+
+    function renderEchoGrid(revealAnswer = false) {
+      const grid = document.getElementById('echoGrid');
+      grid.innerHTML = '';
+
+      const hide = !State.echoShowHint && !revealAnswer &&
+        (State.echoPhase === 'model' || State.echoPhase === 'count' || State.echoPhase === 'user');
+
+      if (hide) {
+        for (let b = 0; b < 4; b++) {
+          const el = document.createElement('div');
+          el.dataset.beat = b;
+          el.className = 'beat-slot rounded-2xl border-2 border-sky-200 bg-sky-50/80 p-2 flex flex-col items-center justify-center min-h-[100px]';
+          el.innerHTML = `
+            ${getNoteSVG('hidden', 'w-11 h-11')}
+            <span class="text-[11px] font-extrabold text-sky-700 mt-1">みみで きこう</span>
+          `;
+          grid.appendChild(el);
+        }
+        return;
+      }
+
+      const cards = slotsToCards(State.echoPattern, 0);
+      cards.forEach(c => {
+        const d = NoteDefs[c.type];
+        const evalInfo = revealAnswer ? Runtime.echoCardEval[c.beat] : null;
+
+        let statusBadge = '';
+        let borderExtra = 'border-sky-200 bg-white';
+        if (evalInfo) {
+          if (evalInfo.status === 'perfect') {
+            statusBadge = '<span class="absolute -top-2.5 right-1.5 bg-rose-500 text-white text-[11px] font-extrabold px-2 py-0.5 rounded-full shadow">◎ ばっちり</span>';
+            borderExtra = 'border-rose-400 bg-rose-50/50';
+          } else if (evalInfo.status === 'good') {
+            statusBadge = '<span class="absolute -top-2.5 right-1.5 bg-emerald-500 text-white text-[11px] font-extrabold px-2 py-0.5 rounded-full shadow">○ いいよ</span>';
+            borderExtra = 'border-emerald-400 bg-emerald-50/50';
+          } else if (evalInfo.status === 'rest_ok') {
+            statusBadge = '<span class="absolute -top-2.5 right-1.5 bg-emerald-500 text-white text-[11px] font-extrabold px-2 py-0.5 rounded-full shadow">○ おやすみOK</span>';
+            borderExtra = 'border-emerald-300 bg-emerald-50/40';
+          } else {
+            statusBadge = '<span class="absolute -top-2.5 right-1.5 bg-sky-500 text-white text-[11px] font-extrabold px-2 py-0.5 rounded-full shadow">△ ここをおぼえよう</span>';
+            borderExtra = 'border-sky-300 bg-sky-50/50';
+          }
+        }
+
+        const el = document.createElement('div');
+        el.dataset.beat = c.beat;
+        el.className = `beat-slot ${c.span === 2 ? 'col-span-2' : 'col-span-1'} rounded-2xl border-2 ${borderExtra} p-2 flex flex-col items-center justify-center min-h-[100px] relative`;
+        el.innerHTML = `
+          ${statusBadge}
+          ${getNoteSVG(c.type, c.span === 2 ? 'w-16 h-11' : 'w-11 h-11')}
+          ${State.showWords ? `<span class="text-xs sm:text-sm font-extrabold mt-0.5" style="color:${d.color}">${d.word}</span>` : ''}
+        `;
+        grid.appendChild(el);
+      });
+    }
+
+    function startEchoGame() {
+      if (!audio.unlock()) return;
+      stopAllPlayback();
+      State.echoActive = true;
+      State.echoRound = 0;
+      State.echoScores = [];
+      document.getElementById('btnEchoStart').classList.add('hidden');
+      document.getElementById('btnEchoStop').classList.remove('hidden');
+      runEchoQuestion(false);
+    }
+
+    // 流れ：「おてほんを きく（4拍）」→「カウントイン（1・2・3・4）」→「きみの ばん！（4拍）」
+    function runEchoQuestion(isReplay) {
+      const ctx = audio.unlock();
+      if (!ctx) return;
+
+      if (Runtime.rafId) { cancelAnimationFrame(Runtime.rafId); Runtime.rafId = null; }
+      audio.stopScheduled();
+
+      if (!isReplay) {
+        State.echoPattern = pickEchoPattern(State.echoDiff);
+      }
+      State.echoUserTaps = [];
+      State.echoPhase = 'model';
+      Runtime.echoCardEval = {};
+
+      document.getElementById('btnEchoReplay').classList.add('hidden');
+      document.getElementById('btnEchoNext').classList.add('hidden');
+      document.getElementById('echoQLabel').textContent = `だい ${State.echoRound + 1} もん / ${State.echoTotal}`;
+      renderEchoProgress();
+      renderEchoGrid(false);
+
+      const beatSec = 60 / State.bpm;
+      Runtime.echoExpected = [];
+      for (let b = 0; b < 4; b++) {
+        const s = State.echoPattern[b];
+        if (s === 'tan' || s === 'taan') {
+          Runtime.echoExpected.push({ beat: b, cardBeat: b, timeRel: b * beatSec });
+        } else if (s === 'tata') {
+          Runtime.echoExpected.push({ beat: b, cardBeat: b, timeRel: b * beatSec });
+          Runtime.echoExpected.push({ beat: b + 0.5, cardBeat: b, timeRel: (b + 0.5) * beatSec });
+        }
+      }
+
+      const modelStart = ctx.currentTime + 0.25;
+      const countStart = modelStart + 4 * beatSec;
+      const userStart = countStart + 4 * beatSec;
+      const endTime = userStart + 4 * beatSec + 0.2;
+      State.echoUserStartTime = userStart;
+
+      // 1. おてほんを きく（4拍）
+      for (let b = 0; b < 4; b++) {
+        audio.playMetronome(b === 0, modelStart + b * beatSec);
+        const s = State.echoPattern[b];
+        if (s === 'tan' || s === 'taan') {
+          audio.playInstrument(State.instrument, modelStart + b * beatSec, 0.9);
+        } else if (s === 'tata') {
+          audio.playInstrument(State.instrument, modelStart + b * beatSec, 0.9);
+          audio.playInstrument(State.instrument, modelStart + (b + 0.5) * beatSec, 0.85);
+        }
+      }
+      // 2. カウントイン（1・2・3・4）
+      for (let i = 0; i < 4; i++) {
+        audio.playMetronome(i === 0, countStart + i * beatSec);
+      }
+      // 3. きみの ばん！（4拍メトロノーム）
+      for (let b = 0; b < 4; b++) {
+        audio.playMetronome(b === 0, userStart + b * beatSec);
+      }
+
+      const countBox = document.getElementById('echoCountBox');
+      const countDigit = document.getElementById('echoCountDigit');
+      const banner = document.getElementById('echoBanner');
+      const bar = document.getElementById('echoBar');
+      const feedback = document.getElementById('echoFeedback');
+
+      feedback.innerHTML = '<p class="text-xs sm:text-sm font-bold text-sky-800">まずは おてほんを よく きいてね！</p>';
+      let lastCount = -1;
+      let phaseShown = '';
+
+      const loop = () => {
+        if (!State.echoActive) return;
+        const now = ctx.currentTime;
+
+        if (now < countStart) {
+          State.echoPhase = 'model';
+          countBox.classList.add('hidden');
+          if (phaseShown !== 'model') {
+            phaseShown = 'model';
+            banner.className = 'inline-flex items-center gap-2 px-3.5 py-1 rounded-2xl font-extrabold text-sm sm:text-base bg-sky-500 text-white border-2 border-sky-600 shadow-sm';
+            banner.innerHTML = '<span>👂</span><span>おてほんを きくよ！</span>';
+            setDockInfo('いまは おてほんを きく じかんだよ 👂', '👂 よく きいてね');
+          }
+          const frac = Math.max(0, Math.min(1, (now - modelStart) / (4 * beatSec)));
+          bar.style.width = `${frac * 100}%`;
+          bar.className = 'h-full bg-gradient-to-r from-sky-400 to-sky-500 rounded-full';
+          if (now >= modelStart) highlightEchoBeat(Math.min(3, Math.floor(frac * 4)));
+        } else if (now < userStart) {
+          State.echoPhase = 'count';
+          countBox.classList.remove('hidden');
+          clearHighlights('#echoGrid');
+          const c = Math.min(3, Math.max(0, Math.floor((now - countStart) / beatSec)));
+          if (c !== lastCount) {
+            lastCount = c;
+            countDigit.textContent = `${c + 1}`;
+            countDigit.classList.remove('pop-in');
+            void countDigit.offsetWidth;
+            countDigit.classList.add('pop-in');
+          }
+          if (phaseShown !== 'count') {
+            phaseShown = 'count';
+            banner.className = 'inline-flex items-center gap-2 px-3.5 py-1 rounded-2xl font-extrabold text-sm sm:text-base bg-amber-300 text-[#1e3a5f] border-2 border-amber-400';
+            banner.innerHTML = '<span>⏱️</span><span>カウントイン！ 1・2・3・4</span>';
+            setDockInfo('つぎは きみの ばんだよ！ パッドに てを おいてね', '⏱️ 1・2・3・4！');
+            bar.style.width = '0%';
+          }
+        } else if (now < endTime) {
+          State.echoPhase = 'user';
+          countBox.classList.add('hidden');
+          if (phaseShown !== 'user') {
+            phaseShown = 'user';
+            banner.className = 'inline-flex items-center gap-2 px-3.5 py-1 rounded-2xl font-extrabold text-sm sm:text-base bg-rose-500 text-white border-2 border-rose-600 shadow-md';
+            banner.innerHTML = '<span>🥁</span><span>きみの ばん！ まねして たたこう！</span>';
+            setDockInfo('いま パッドを たたこう！！ 🥁', '🥁 きみの ばん！');
+          }
+          const frac = Math.min(1, (now - userStart) / (4 * beatSec));
+          bar.style.width = `${frac * 100}%`;
+          bar.className = 'h-full bg-gradient-to-r from-rose-400 to-amber-400 rounded-full';
+          highlightEchoBeat(Math.min(3, Math.floor(frac * 4)));
+        } else {
+          State.echoPhase = 'result';
+          clearHighlights('#echoGrid');
+          evaluateEchoQuestion();
+          return;
+        }
+
+        Runtime.rafId = requestAnimationFrame(loop);
+      };
+
+      Runtime.rafId = requestAnimationFrame(loop);
+    }
+
+    function highlightEchoBeat(b) {
+      const hidden = !State.echoShowHint;
+      const target = (!hidden && State.echoPattern[b] === 'taan_cont') ? b - 1 : b;
+      document.querySelectorAll('#echoGrid .beat-slot').forEach(el => {
+        el.classList.toggle('is-active-beat', parseInt(el.dataset.beat, 10) === target);
+      });
+      for (let i = 0; i < 4; i++) {
+        const lbl = document.getElementById(`echoB${i}`);
+        if (lbl) lbl.className = i === b ? 'text-rose-500 scale-125 inline-block font-extrabold' : 'text-sky-700';
+      }
+    }
+
+    function handleEchoTap() {
+      const ctx = audio.unlock();
+      if (!State.echoActive || !ctx) return;
+
+      const rel = ctx.currentTime - State.echoUserStartTime;
+      const beatSec = 60 / State.bpm;
+      if (rel >= -0.18 && rel <= 4 * beatSec + 0.18) {
+        State.echoUserTaps.push(rel);
+        setDockInfo(`👏 ${State.echoUserTaps.length} かい たたいたよ！`, `🥁 ${State.echoUserTaps.length} かい`);
+      }
+    }
+
+    function evaluateEchoQuestion() {
+      const beatSec = 60 / State.bpm;
+      const perfectWin = Math.min(0.145, beatSec * 0.23);
+      const goodWin = Math.min(0.24, beatSec * 0.36);
+
+      const expected = Runtime.echoExpected;
+      const actual = [...State.echoUserTaps];
+      const used = new Set();
+
+      const perCard = {};
+      slotsToCards(State.echoPattern, 0).forEach(c => {
+        perCard[c.beat] = { type: c.type, expectedCount: 0, perfectCount: 0, goodCount: 0, extraNear: 0 };
+      });
+
+      let totalPerfect = 0;
+      let totalGood = 0;
+
+      expected.forEach(exp => {
+        perCard[exp.cardBeat].expectedCount++;
+        let bestIdx = -1;
+        let bestDiff = Infinity;
+        actual.forEach((t, i) => {
+          if (used.has(i)) return;
+          const diff = Math.abs(t - exp.timeRel);
+          if (diff < bestDiff) { bestDiff = diff; bestIdx = i; }
+        });
+
+        if (bestIdx !== -1 && bestDiff <= goodWin) {
+          used.add(bestIdx);
+          if (bestDiff <= perfectWin) {
+            totalPerfect++;
+            perCard[exp.cardBeat].perfectCount++;
+          } else {
+            totalGood++;
+            perCard[exp.cardBeat].goodCount++;
+          }
+        }
+      });
+
+      let extraTaps = 0;
+      actual.forEach((t, i) => {
+        if (used.has(i)) return;
+        extraTaps++;
+        let b = Math.max(0, Math.min(3, Math.floor((t + 0.08) / beatSec)));
+        if (State.echoPattern[b] === 'taan_cont') b--;
+        if (perCard[b]) perCard[b].extraNear++;
+      });
+
+      Runtime.echoCardEval = {};
+      Object.keys(perCard).forEach(k => {
+        const info = perCard[k];
+        if (info.type === 'un') {
+          Runtime.echoCardEval[k] = { status: info.extraNear === 0 ? 'rest_ok' : 'miss' };
+        } else {
+          const hitAll = (info.perfectCount + info.goodCount) === info.expectedCount;
+          if (hitAll && info.perfectCount === info.expectedCount && info.extraNear === 0) {
+            Runtime.echoCardEval[k] = { status: 'perfect' };
+          } else if (hitAll && info.extraNear === 0) {
+            Runtime.echoCardEval[k] = { status: 'good' };
+          } else {
+            Runtime.echoCardEval[k] = { status: 'miss' };
+          }
+        }
+      });
+
+      const totalExp = expected.length;
+      const matched = totalPerfect + totalGood;
+
+      let scoreKey = 'try';
+      let msgHTML = '';
+      if (matched === totalExp && extraTaps === 0 && totalPerfect >= Math.ceil(totalExp * 0.7)) {
+        scoreKey = 'perfect';
+        msgHTML = `<div class="pop-in inline-flex items-center gap-2 bg-rose-100 border-2 border-rose-400 text-rose-700 font-extrabold text-sm sm:text-base px-4 py-1.5 rounded-2xl"><span>🌟</span><span>ばっちり！ パーフェクト！</span></div>`;
+        showPadJudgePopup('◎ ばっちり！', 'bg-rose-500 border-rose-200 text-white');
+        setDockInfo('おてほんと そっくりに たたけたね！', '<span class="text-rose-500">🌟 ばっちり！</span>');
+        audio.playSE('perfect');
+      } else if (matched >= Math.ceil(totalExp * 0.65) && extraTaps <= 1) {
+        scoreKey = 'good';
+        msgHTML = `<div class="pop-in inline-flex items-center gap-2 bg-emerald-100 border-2 border-emerald-400 text-emerald-700 font-extrabold text-sm sm:text-base px-4 py-1.5 rounded-2xl"><span>✨</span><span>いいよ！ とっても じょうず！</span></div>`;
+        showPadJudgePopup('○ いいよ！', 'bg-emerald-500 border-emerald-200 text-white');
+        setDockInfo('すごく いいちょうし！ あとすこしで ばっちり！', '<span class="text-emerald-600">✨ いいよ！</span>');
+        audio.playSE('good');
+      } else {
+        scoreKey = 'try';
+        const extraNote = extraTaps >= 2 ? '（おやすみ に きをつけよう）' : '';
+        msgHTML = `<div class="pop-in inline-flex items-center gap-2 bg-sky-100 border-2 border-sky-400 text-sky-700 font-extrabold text-sm sm:text-base px-4 py-1.5 rounded-2xl"><span>💪</span><span>おしい！ もういちど きいてみよう${extraNote}</span></div>`;
+        showPadJudgePopup('△ おしい！', 'bg-sky-500 border-sky-200 text-white');
+        setDockInfo('「もういちど きく」で もういっかい ためせるよ！', '<span class="text-sky-600">💪 おしい！</span>');
+        audio.playSE('try');
+      }
+
+      State.echoScores[State.echoRound] = scoreKey;
+      renderEchoProgress();
+      renderEchoGrid(true);
+
+      document.getElementById('echoFeedback').innerHTML = msgHTML;
+      const banner = document.getElementById('echoBanner');
+      banner.className = 'inline-flex items-center gap-2 px-3.5 py-1 rounded-2xl font-extrabold text-sm sm:text-base bg-emerald-100 text-emerald-900 border-2 border-emerald-300';
+      banner.innerHTML = '<span>👀</span><span>こたえあわせ！ どこが あったかな？</span>';
+
+      document.getElementById('btnEchoReplay').classList.remove('hidden');
+      document.getElementById('btnEchoNext').classList.remove('hidden');
+      document.getElementById('btnEchoNextText').textContent =
+        State.echoRound + 1 < State.echoTotal ? 'つぎのもんだい' : 'けっかを みる 🏆';
+    }
+
+    function finishEchoGame() {
+      State.echoActive = false;
+      State.echoPhase = 'idle';
+      resetEchoView();
+
+      const p = State.echoScores.filter(s => s === 'perfect').length;
+      const g = State.echoScores.filter(s => s === 'good').length;
+      const pts = p * 2 + g;
+
+      let tier = 'try';
+      let stars = '⭐';
+      let comment = 'さいごまで チャレンジ できたね！ 「もういちど きく」を つかって また れんしゅうしよう！';
+      if (pts >= 8) {
+        tier = 'great';
+        stars = '⭐⭐⭐';
+        comment = 'リズムを きく みみが ばっちりだね！ すばらしい はなまるだよ！';
+      } else if (pts >= 5) {
+        tier = 'good';
+        stars = '⭐⭐';
+        comment = 'とても じょうずに まねできたよ！ つぎは ぜんもん ばっちりを ねらおう！';
+      }
+
+      audio.playSE('fanfare');
+      launchConfetti();
+      openResultModal({
+        title: '🦜 まねっこ 5もん クリア！',
+        stars,
+        tier,
+        detailsHTML: `
+          <div class="text-base text-rose-500">🌟 ばっちり：${p} もん</div>
+          <div class="text-emerald-600">✨ いいよ：${g} もん</div>
+          <div class="text-xs text-sky-700 pt-1">「がくふヒント：かくす」にも チャレンジしてみよう！</div>
+        `,
+        message: comment,
+        onRetry: () => startEchoGame()
+      });
+    }
+
+    function resetEchoView() {
+      document.getElementById('echoCountBox').classList.add('hidden');
+      document.getElementById('btnEchoStart').classList.remove('hidden');
+      document.getElementById('btnEchoStop').classList.add('hidden');
+      document.getElementById('btnEchoReplay').classList.add('hidden');
+      document.getElementById('btnEchoNext').classList.add('hidden');
+      document.getElementById('echoBar').style.width = '0%';
+      const banner = document.getElementById('echoBanner');
+      banner.className = 'inline-flex items-center gap-2 px-3.5 py-1 rounded-2xl font-extrabold text-sm sm:text-base bg-sky-100 text-[#1e3a5f] border-2 border-sky-300';
+      banner.innerHTML = '<span>🦜</span><span>スタートを おして はじめよう！</span>';
+      clearHighlights('#echoGrid');
+      renderEchoProgress();
+      renderEchoGrid(false);
+    }
+
+    /* =========================================================================
+       9. モード3：「あわせる」（曲に合わせて演奏・ためすつくると完全同一構成）
+       ========================================================================= */
+    function initSongMode() {
+      const picker = document.getElementById('songPicker');
+      picker.innerHTML = '';
+      Songs.forEach(s => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.song = s.id;
+        btn.className = 'song-pick btn-pop px-2.5 py-1 rounded-xl border-2 text-xs font-extrabold flex items-center gap-1';
+        btn.innerHTML = `<span>${s.emoji}</span><span>${s.title}</span>`;
+        btn.addEventListener('click', () => {
+          btn.blur();
+          selectSong(s.id);
+        });
+        picker.appendChild(btn);
+      });
+
+      document.getElementById('btnSongMelody').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        State.songMelodyOn = !State.songMelodyOn;
+        updateSongToggleBtns();
+      });
+      document.getElementById('btnSongGuide').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        State.songGuideOn = !State.songGuideOn;
+        updateSongToggleBtns();
+      });
+      document.getElementById('btnSongMetro').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        State.songMetroOn = !State.songMetroOn;
+        updateSongToggleBtns();
+      });
+
+      document.getElementById('btnSongStart').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        startSongPlay();
+      });
+      document.getElementById('btnSongStop').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        stopAllPlayback();
+        setDockInfo('ひかる おんぷと かしに あわせて パッドを たたこう！', '⏹️ ストップしたよ');
+      });
+
+      updateSongToggleBtns();
+      selectSong(State.songId);
+    }
+
+    function getActiveSong() {
+      return Songs.find(s => s.id === State.songId) || Songs[0];
+    }
+
+    function selectSong(id) {
+      if (State.songPlaying) stopAllPlayback();
+      State.songId = id;
+      const song = getActiveSong();
+
+      document.querySelectorAll('.song-pick').forEach(btn => {
+        const on = btn.dataset.song === id;
+        btn.className = on
+          ? 'song-pick btn-pop px-2.5 py-1 rounded-xl border-2 text-xs font-extrabold flex items-center gap-1 bg-emerald-500 border-emerald-600 text-white shadow-sm'
+          : 'song-pick btn-pop px-2.5 py-1 rounded-xl border-2 text-xs font-extrabold flex items-center gap-1 bg-white border-sky-200 text-[#1e3a5f] hover:bg-emerald-50';
+      });
+
+      document.getElementById('songHeading').innerHTML = `<span>${song.emoji}</span><span>${song.title}</span>`;
+      document.getElementById('songSub').textContent = song.desc;
+      document.getElementById('songScoreLive').textContent = 'ばっちり 0 ／ いいよ 0';
+      renderSongScore();
+      persistSettings();
+    }
+
+    function updateSongToggleBtns() {
+      const setBtn = (el, on, onCls, label) => {
+        el.className = `btn-pop px-2.5 py-1.5 rounded-xl border-2 text-xs font-extrabold ${on ? onCls : 'bg-white border-sky-200 text-[#1e3a5f]'}`;
+        el.textContent = `${label}：${on ? 'ON' : 'OFF'}`;
+      };
+      setBtn(document.getElementById('btnSongMelody'), State.songMelodyOn, 'bg-rose-500 border-rose-600 text-white', '🎹 メロディ');
+      setBtn(document.getElementById('btnSongGuide'),  State.songGuideOn,  'bg-amber-400 border-amber-500 text-[#1e3a5f]', '🥁 おてほん');
+      setBtn(document.getElementById('btnSongMetro'),  State.songMetroOn,  'bg-sky-500 border-sky-600 text-white', '⏱️ メトロノーム');
+      persistSettings();
+    }
+
+    // 2小節×2段のSVG楽譜＋リズムことば＋ひらがな歌詞（ためすつくると完全統一デザイン）
+    function renderSongScore() {
+      const song = getActiveSong();
+      const wrap = document.getElementById('songScoreGrid');
+      wrap.innerHTML = '';
+
+      for (let row = 0; row < 2; row++) {
+        const line = document.createElement('div');
+        line.className = 'flex items-stretch gap-1.5 sm:gap-2 staff-lines py-1.5 px-1 rounded-xl border border-sky-100';
+
+        const left = document.createElement('div');
+        left.className = 'w-6 sm:w-7 flex-shrink-0 flex flex-col items-center justify-center font-extrabold text-[#1e3a5f] leading-none';
+        left.innerHTML = row === 0
+          ? '<span class="text-xs sm:text-sm">4</span><span class="border-t-2 border-[#1e3a5f] w-3.5 my-0.5"></span><span class="text-xs sm:text-sm">4</span>'
+          : '<span class="text-xs text-sky-400">2だん</span>';
+        line.appendChild(left);
+
+        const pair = document.createElement('div');
+        pair.className = 'flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2';
+
+        for (let mOff = 0; mOff < 2; mOff++) {
+          const mIdx = row * 2 + mOff;
+          const measureItems = song.measures[mIdx];
+          const barBox = document.createElement('div');
+          const barLine = mIdx === 3
+            ? 'border-r-4 border-double border-[#1e3a5f] pr-2'
+            : 'sm:border-r-2 border-sky-300 sm:pr-2';
+          barBox.className = `relative pt-3.5 ${barLine}`;
+
+          const mBadge = document.createElement('span');
+          mBadge.className = 'absolute top-0 left-1 text-[10px] font-extrabold text-sky-600 bg-sky-50 border border-sky-200 px-1.5 rounded-md leading-tight';
+          mBadge.textContent = `${mIdx + 1}`;
+          barBox.appendChild(mBadge);
+
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-4 gap-1.5';
+
+          let beatCursor = mIdx * 4;
+          measureItems.forEach(item => {
+            const d = NoteDefs[item.type];
+            const span = item.type === 'taan' ? 2 : 1;
+            const card = document.createElement('div');
+            card.id = `sCard_${beatCursor}`;
+            card.dataset.beat = beatCursor;
+            card.className = `beat-slot ${span === 2 ? 'col-span-2' : 'col-span-1'} rounded-xl border-2 border-sky-200 bg-white/95 py-1 px-0.5 flex flex-col items-center justify-center min-h-[78px] sm:min-h-[86px] relative`;
+            card.innerHTML = `
+              <span class="sc-badge hidden absolute -top-2 -right-1 w-5 h-5 rounded-full items-center justify-center text-[10px] font-extrabold shadow"></span>
+              ${getNoteSVG(item.type, span === 2 ? 'w-14 h-9 sm:w-16 sm:h-9' : 'w-9 h-9 sm:w-9 sm:h-9')}
+              ${State.showWords ? `<span class="text-[10px] font-extrabold leading-tight" style="color:${d.color}">${d.word}</span>` : ''}
+              <span class="text-xs font-extrabold text-[#1e3a5f] bg-sky-50 rounded-md px-1.5 mt-0.5 leading-snug">${item.lyric}</span>
+            `;
+            grid.appendChild(card);
+            beatCursor += span;
+          });
+
+          barBox.appendChild(grid);
+          pair.appendChild(barBox);
+        }
+
+        line.appendChild(pair);
+        wrap.appendChild(line);
+      }
+    }
+
+    function startSongPlay() {
+      const ctx = audio.unlock();
+      if (!ctx) return;
+
+      stopAllPlayback();
+      State.songPlaying = true;
+      Runtime.songCounts = { perfect: 0, good: 0, miss: 0 };
+      Runtime.songExtraTaps = 0;
+
+      document.getElementById('btnSongStart').classList.add('hidden');
+      document.getElementById('btnSongStop').classList.remove('hidden');
+      document.getElementById('songScoreLive').textContent = 'ばっちり 0 ／ いいよ 0';
+      renderSongScore();
+
+      const song = getActiveSong();
+      const beatSec = 60 / State.bpm;
+      const countStart = ctx.currentTime + 0.08;
+      const musicStart = countStart + 4 * beatSec;
+      const musicEnd = musicStart + 16 * beatSec + 0.35;
+
+      Runtime.songStartTime = countStart;
+      Runtime.songMusicStart = musicStart;
+
+      const beatToCard = new Array(16).fill(0);
+      Runtime.songExpectedHits = [];
+      let cursor = 0;
+      song.measures.forEach(m => {
+        m.forEach(item => {
+          const startB = cursor;
+          if (item.type === 'tan' || item.type === 'taan') {
+            beatToCard[startB] = startB;
+            if (item.type === 'taan') beatToCard[startB + 1] = startB;
+            Runtime.songExpectedHits.push({ beat: startB, cardBeat: startB, time: musicStart + startB * beatSec, judged: false });
+            cursor += item.type === 'taan' ? 2 : 1;
+          } else if (item.type === 'tata') {
+            beatToCard[startB] = startB;
+            Runtime.songExpectedHits.push({ beat: startB, cardBeat: startB, time: musicStart + startB * beatSec, judged: false });
+            Runtime.songExpectedHits.push({ beat: startB + 0.5, cardBeat: startB, time: musicStart + (startB + 0.5) * beatSec, judged: false });
+            cursor += 1;
+          } else {
+            beatToCard[startB] = startB;
+            cursor += 1;
+          }
+        });
+      });
+
+      // 1. カウントイン4拍
+      for (let i = 0; i < 4; i++) {
+        audio.playMetronome(i === 0, countStart + i * beatSec);
+      }
+      // 2. 本編メトロノーム
+      if (State.songMetroOn) {
+        for (let b = 0; b < 16; b++) {
+          audio.playMetronome((b % 4) === 0, musicStart + b * beatSec);
+        }
+      }
+      // 3. おてほんリズム
+      if (State.songGuideOn) {
+        Runtime.songExpectedHits.forEach(h => {
+          audio.playInstrument(State.instrument, h.time, 0.52);
+        });
+      }
+      // 4. 鉄琴・マリンバ風メロディ
+      if (State.songMelodyOn) {
+        song.melody.forEach(n => {
+          audio.playMelody(n.midi, n.dur * beatSec, musicStart + n.beat * beatSec, 0.44);
+        });
+      }
+
+      const countBox = document.getElementById('songCountBox');
+      const countDigit = document.getElementById('songCountDigit');
+      const missWin = Math.min(0.26, beatSec * 0.38);
+      let lastC = -1;
+
+      setDockInfo('1・2・3・4 の あとに えんそう スタート！', '⏱️ カウントイン…');
+
+      const tick = () => {
+        if (!State.songPlaying) return;
+        const now = ctx.currentTime;
+
+        if (now < musicStart) {
+          countBox.classList.remove('hidden');
+          const c = Math.min(3, Math.max(0, Math.floor((now - countStart) / beatSec)));
+          if (c !== lastC) {
+            lastC = c;
+            countDigit.textContent = `${c + 1}`;
+            countDigit.classList.remove('pop-in');
+            void countDigit.offsetWidth;
+            countDigit.classList.add('pop-in');
+          }
+        } else if (now < musicEnd) {
+          countBox.classList.add('hidden');
+          const beatPos = (now - musicStart) / beatSec;
+          const bIdx = Math.min(15, Math.max(0, Math.floor(beatPos)));
+          const activeCardBeat = beatToCard[bIdx];
+          const nearHit = Runtime.songExpectedHits.some(h => Math.abs(now - h.time) < 0.085);
+
+          document.querySelectorAll('#songScoreGrid .beat-slot').forEach(el => {
+            const isCur = parseInt(el.dataset.beat, 10) === activeCardBeat;
+            el.classList.toggle('is-active-beat', isCur);
+            el.classList.toggle('is-hit-flash', isCur && nearHit);
+          });
+
+          Runtime.songExpectedHits.forEach(h => {
+            if (!h.judged && now - h.time > missWin) {
+              h.judged = true;
+              Runtime.songCounts.miss++;
+            }
+          });
+        } else {
+          finishSongPlay();
+          return;
+        }
+
+        Runtime.rafId = requestAnimationFrame(tick);
+      };
+
+      Runtime.rafId = requestAnimationFrame(tick);
+    }
+
+    function handleSongTap() {
+      const ctx = audio.unlock();
+      if (!State.songPlaying || !ctx) {
+        const inst = Instruments.find(x => x.id === State.instrument);
+        setDockInfo('スタートを おして きょくに あわせて たたこう！', `🎵 ${inst ? inst.name : ''} のおと！`);
+        return;
+      }
+
+      const now = ctx.currentTime;
+      const beatSec = 60 / State.bpm;
+      if (now < Runtime.songMusicStart - 0.22) return;
+
+      const perfectWin = Math.min(0.145, beatSec * 0.22);
+      const goodWin = Math.min(0.25, beatSec * 0.37);
+
+      let best = null;
+      let bestDiff = Infinity;
+      for (const h of Runtime.songExpectedHits) {
+        if (h.judged) continue;
+        const d = Math.abs(now - h.time);
+        if (d < bestDiff) { bestDiff = d; best = h; }
+      }
+
+      if (best && bestDiff <= goodWin) {
+        best.judged = true;
+        if (bestDiff <= perfectWin) {
+          Runtime.songCounts.perfect++;
+          showPadJudgePopup('◎ ばっちり！', 'bg-rose-500 border-rose-200 text-white');
+          setDockInfo('きょくに ピッタリ あってるよ！', '<span class="text-rose-500">◎ ばっちり！</span>');
+          markCardBadge(`sCard_${best.cardBeat}`, '.sc-badge', '◎', 'bg-rose-500 text-white');
+        } else {
+          Runtime.songCounts.good++;
+          showPadJudgePopup('○ いいよ！', 'bg-emerald-500 border-emerald-200 text-white');
+          setDockInfo('いいちょうし！ つぎも たたこう！', '<span class="text-emerald-600">○ いいよ！</span>');
+          markCardBadge(`sCard_${best.cardBeat}`, '.sc-badge', '○', 'bg-emerald-500 text-white');
+        }
+      } else {
+        Runtime.songExtraTaps++;
+        showPadJudgePopup('△ おしい！', 'bg-sky-500 border-sky-200 text-white');
+        setDockInfo('ひかる おんぷと かしを みてみよう！', '<span class="text-sky-600">△ おしい！</span>');
+      }
+
+      document.getElementById('songScoreLive').textContent =
+        `ばっちり ${Runtime.songCounts.perfect} ／ いいよ ${Runtime.songCounts.good}`;
+    }
+
+    function markCardBadge(cardId, badgeSelector, sym, cls) {
+      const card = document.getElementById(cardId);
+      if (!card) return;
+      const b = card.querySelector(badgeSelector);
+      if (!b) return;
+      b.textContent = sym;
+      b.className = `${badgeSelector.slice(1)} flex absolute -top-2 -right-1 w-5 h-5 rounded-full items-center justify-center text-[10px] font-extrabold shadow ${cls}`;
+    }
+
+    function finishSongPlay() {
+      State.songPlaying = false;
+      resetSongPlayView();
+
+      const total = Runtime.songExpectedHits.length;
+      const p = Runtime.songCounts.perfect;
+      const g = Runtime.songCounts.good;
+      const m = Math.max(0, total - p - g);
+      const raw = (p * 1.0 + g * 0.78) - Math.min(total * 0.18, Runtime.songExtraTaps * 0.14);
+      const score = Math.max(0, Math.min(100, Math.round((raw / Math.max(1, total)) * 100)));
+
+      let tier = 'try';
+      let stars = '⭐';
+      let msg = 'さいごまで たたけたね！ 「おてほん」を ONにして もういちど れんしゅうしてみよう！';
+      if (score >= 85) {
+        tier = 'great';
+        stars = '⭐⭐⭐';
+        msg = 'きょくに ピッタリ あっていて ほんとうに すばらしい えんそうだったよ！ はなまる！';
+      } else if (score >= 60) {
+        tier = 'good';
+        stars = '⭐⭐';
+        msg = 'とっても たのしく リズムに のれていたね！ もういちど やると もっと うまくなるよ！';
+      }
+
+      const song = getActiveSong();
+      audio.playSE('fanfare');
+      launchConfetti();
+      openResultModal({
+        title: `${song.emoji} 「${song.title}」かんそう！`,
+        stars,
+        tier,
+        detailsHTML: `
+          <div class="text-2xl text-sky-600">${score} てん</div>
+          <div class="flex justify-center gap-3 text-xs sm:text-sm pt-1">
+            <span class="text-rose-500">◎ ばっちり：${p}</span>
+            <span class="text-emerald-600">○ いいよ：${g}</span>
+            <span class="text-sky-600">△ おしい：${m + Runtime.songExtraTaps}</span>
+          </div>
+        `,
+        message: msg,
+        onRetry: () => startSongPlay()
+      });
+    }
+
+    function resetSongPlayView() {
+      document.getElementById('songCountBox').classList.add('hidden');
+      document.getElementById('btnSongStart').classList.remove('hidden');
+      document.getElementById('btnSongStop').classList.add('hidden');
+      clearHighlights('#songScoreGrid');
+    }
+
+    /* =========================================================================
+       10. 結果モーダル＆キーボード入力・オーディオ初回アンロック
+       ========================================================================= */
+    function openResultModal({ title, stars, tier, detailsHTML, message, onRetry }) {
+      document.getElementById('resTitle').textContent = title;
+      document.getElementById('resStars').textContent = stars;
+      document.getElementById('resStamp').innerHTML = getHanamaruSVG(tier);
+      document.getElementById('resDetails').innerHTML = detailsHTML;
+      document.getElementById('resMessage').textContent = message;
+      Runtime.retryCallback = onRetry;
+      setNaviExpression('celebrate');
+      document.getElementById('resultModal').classList.remove('hidden');
+    }
+
+    function closeResultModal() {
+      document.getElementById('resultModal').classList.add('hidden');
+      stopConfetti();
+      setNaviExpression('normal');
+    }
+
+    function initGlobalInputs() {
+      const unlockOnce = () => {
+        audio.unlock();
+        window.removeEventListener('pointerdown', unlockOnce);
+        window.removeEventListener('keydown', unlockOnce);
+      };
+      window.addEventListener('pointerdown', unlockOnce, { passive: true });
+      window.addEventListener('keydown', unlockOnce, { passive: true });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code !== 'Space' && e.code !== 'Enter') return;
+        if (e.repeat) return;
+        if (!document.getElementById('resultModal').classList.contains('hidden')) return;
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+
+        e.preventDefault();
+        handleMainPadTap();
+      });
+
+      window.addEventListener('resize', () => {
+        const canvas = document.getElementById('confettiCanvas');
+        if (!canvas.classList.contains('hidden')) {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+        }
+      });
+    }
+
+    /* =========================================================================
+       10.5 ナビキャラ（つき）の案内役
+       ========================================================================= */
+    const NAVI_BASE = 'https://tt-sensei.github.io/navi-character-/assets/web/characters/tsuki/expressions/';
+    const NAVI_EXPRESSIONS = {
+      normal: '01-normal-smile',
+      happy: '02-happy',
+      idea: '04-idea',
+      encourage: '07-encouraging',
+      celebrate: '08-celebrating',
+      troubled: '06-troubled'
+    };
+
+    function setNaviExpression(kind) {
+      const img = document.getElementById('naviImg');
+      if (!img) return;
+      const file = NAVI_EXPRESSIONS[kind] || NAVI_EXPRESSIONS.normal;
+      const url = NAVI_BASE + file + '.webp';
+      if (img.getAttribute('src') !== url) img.setAttribute('src', url);
+    }
+
+    function setNaviVisible(visible, save = true) {
+      AppSettings.naviVisible = visible;
+      const box = document.getElementById('naviBox');
+      const showBtn = document.getElementById('naviShowBtn');
+      if (box) box.style.display = visible ? '' : 'none';
+      if (showBtn) showBtn.hidden = visible;
+      if (save) persistSettings();
+    }
+
+    function initNavi() {
+      const img = document.getElementById('naviImg');
+      if (img) {
+        img.addEventListener('error', () => {
+          // 画像が読み込めない環境では、壊れた表示を出さない
+          const box = document.getElementById('naviBox');
+          if (box && AppSettings.naviVisible) box.style.display = 'none';
+        });
+      }
+      document.getElementById('naviHideBtn').addEventListener('click', () => setNaviVisible(false));
+      document.getElementById('naviShowBtn').addEventListener('click', () => setNaviVisible(true));
+      setNaviVisible(AppSettings.naviVisible, false);
+      setNaviExpression('normal');
+    }
+
+    /* =========================================================================
+       11. 起動
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      initCommon();
+      initFreeMode();
+      initEchoMode();
+      initSongMode();
+      initGlobalInputs();
+      initNavi();
+    });
+  </script>
+</body>
+</html>
