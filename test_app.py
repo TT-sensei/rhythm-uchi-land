@@ -92,6 +92,24 @@ async def main():
         h = await pg.evaluate("document.documentElement.scrollHeight")
         check('ためす・つくる scrollHeight <= 820', h <= 820, f'free={h}')
 
+        # ツールバーが1行に集約されていること（楽器・はやさ・音量・リズムことばが同じ行）
+        tb = await pg.evaluate("""() => {
+          const hgt = id => Math.round(document.getElementById(id).getBoundingClientRect().height);
+          const tops = Array.from(document.querySelectorAll('#toolbarSection .sky-toolbar > *'))
+            .map(el => Math.round(el.getBoundingClientRect().top));
+          return {
+            kidTops: tops, topSpread: Math.max(...tops) - Math.min(...tops),
+            toolbarH: Math.round(document.getElementById('toolbarSection').getBoundingClientRect().height),
+            gH: hgt('btnMakerGuide'), mH: hgt('btnMakerMetro'), lH: hgt('btnMakerLoop'), sH: hgt('btnSyllables')
+          };
+        }""")
+        check('ツールバーが1行に集約（旧2段→1行）',
+              len(tb['kidTops']) == 4 and tb['topSpread'] <= 12 and tb['toolbarH'] <= 84,
+              json.dumps(tb))
+        check('トグルボタンのタップ対象が44px以上',
+              tb['gH'] >= 44 and tb['mH'] >= 44 and tb['lH'] >= 44 and tb['sH'] >= 44,
+              json.dumps(tb))
+
         # スタートボタンが大きく目立つこと（高さ・幅）
         start_box = await pg.evaluate("""() => {
           const r = document.getElementById('btnMakerStart').getBoundingClientRect();
@@ -130,7 +148,7 @@ async def main():
 
         # ---- ループ再生のメモリ管理：予約記録と音源一覧が増え続けないこと ----
         await pg.select_option('#makerBarsSelect', '1')
-        await pg.select_option('#makerLoopSelect', 'on')
+        await pg.click('#btnMakerLoop')  # ループ ON（トグル）
         await pg.evaluate("setTempo(120)")
         await pg.click('#btnMakerStart')
         await pg.wait_for_timeout(6000)
@@ -143,7 +161,7 @@ async def main():
               json.dumps(mem))
         check('ループ再生で音源参照が蓄積しない', mem['sources'] <= 80, json.dumps(mem))
         await pg.click('#btnMakerStop')
-        await pg.select_option('#makerLoopSelect', 'off')
+        await pg.click('#btnMakerLoop')  # ループ OFF（トグル）
         await pg.select_option('#makerBarsSelect', '4')
         await pg.evaluate("setTempo(95)")
         await pg.wait_for_timeout(300)
@@ -160,15 +178,21 @@ async def main():
         await pg.wait_for_timeout(400)
         h = await pg.evaluate("document.documentElement.scrollHeight")
         check('まねする scrollHeight <= 820', h <= 820, f'echo={h}')
-        # なんいど・ヒントがプルダウンで切り替わること
+        # なんいどはプルダウン、がくふヒントはトグルボタンで切り替わること
         await pg.select_option('#echoDiffSelect', 'hard')
-        await pg.select_option('#echoHintSelect', 'off')
+        await pg.click('#btnEchoHint')  # ヒント OFF（トグル）
         await pg.wait_for_timeout(200)
-        echo_sel = await pg.evaluate("({ diff: State.echoDiff, hint: State.echoShowHint })")
-        check('まねする：なんいど・ヒントをプルダウンで変更', echo_sel['diff'] == 'hard' and echo_sel['hint'] is False,
-              json.dumps(echo_sel))
+        echo_sel = await pg.evaluate("""() => {
+          const b = document.getElementById('btnEchoHint');
+          return { diff: State.echoDiff, hint: State.echoShowHint,
+                   label: b.textContent, pressed: b.getAttribute('aria-pressed'), on: b.classList.contains('is-on') };
+        }""")
+        check('まねする：なんいど（プルダウン）・ヒント（トグル）を変更',
+              echo_sel['diff'] == 'hard' and echo_sel['hint'] is False
+              and 'OFF' in echo_sel['label'] and echo_sel['pressed'] == 'false' and echo_sel['on'] is False,
+              json.dumps(echo_sel, ensure_ascii=False))
         await pg.select_option('#echoDiffSelect', 'normal')
-        await pg.select_option('#echoHintSelect', 'on')
+        await pg.click('#btnEchoHint')  # ヒント ON（トグル）
         await pg.screenshot(path=f'{SHOTS}/02-echo.png')
         await pg.click('#btnEchoStart')
         await pg.wait_for_timeout(3000)
@@ -251,7 +275,7 @@ async def main():
         await pg.wait_for_timeout(200)
         await pg.click('#btnSyllables')  # OFF にする
         await pg.wait_for_timeout(200)
-        await pg.select_option('#makerGuideSelect', 'off')  # ガイド OFF
+        await pg.click('#btnMakerGuide')  # ガイド OFF（トグル）
         await pg.wait_for_timeout(200)
         # 作ったリズムを編集（1拍目：タン→タタ）→ 保存されること
         await pg.evaluate("editMakerSlot(0)")
@@ -267,12 +291,15 @@ async def main():
         await pg.click('#btnMute')  # ミュート ON
         await pg.wait_for_timeout(200)
         await enter_mode(pg, 'song')
+        await pg.click('#btnSongMetro')  # メトロノーム OFF（トグル）
+        await pg.wait_for_timeout(200)
         await pg.click('#naviHideBtn')  # ナビを消す
         await pg.wait_for_timeout(300)
         saved = await pg.evaluate("localStorage.getItem('rhythmUchiLand.settings.v1')")
         sj = json.loads(saved) if saved else {}
         check('設定が保存される', sj.get('instrument') == 'drum' and sj.get('bpm') == 115 and sj.get('showWords') is False
-              and sj.get('makerGuideOn') is False and sj.get('mode') == 'song' and sj.get('naviVisible') is False,
+              and sj.get('makerGuideOn') is False and sj.get('songMetroOn') is False
+              and sj.get('mode') == 'song' and sj.get('naviVisible') is False,
               json.dumps(sj, ensure_ascii=False))
         check('作ったリズムが保存される', isinstance(sj.get('makerSlots'), list) and len(sj['makerSlots']) == 16
               and sj['makerSlots'][0] == 'tata', json.dumps(sj.get('makerSlots')))
@@ -291,7 +318,10 @@ async def main():
           muteLabel: document.getElementById('btnMuteLabel').textContent,
           volSlider: document.getElementById('volumeSlider').value,
           instSel: document.getElementById('instrumentSelect').value,
-          guideSel: document.getElementById('makerGuideSelect').value,
+          guideBtn: (() => { const b = document.getElementById('btnMakerGuide');
+            return { on: b.classList.contains('is-on'), label: b.textContent, pressed: b.getAttribute('aria-pressed') }; })(),
+          songMetroBtn: (() => { const b = document.getElementById('btnSongMetro');
+            return { on: b.classList.contains('is-on'), label: b.textContent }; })(),
           naviDisplay: getComputedStyle(document.getElementById('naviBox')).display,
           showBtnHidden: document.getElementById('naviShowBtn').hidden,
           tempoBadge: document.getElementById('tempoBadge').textContent,
@@ -310,7 +340,12 @@ async def main():
         check('音量・ミュートが復元される',
               restored['volume'] == 0.4 and restored['muted'] is True
               and 'OFF' in restored['muteLabel'] and restored['volSlider'] == '40'
-              and restored['instSel'] == 'drum' and restored['guideSel'] == 'off',
+              and restored['instSel'] == 'drum',
+              json.dumps(restored, ensure_ascii=False))
+        check('トグル状態が復元される（ガイド・曲メトロノームOFF）',
+              restored['guideBtn']['on'] is False and restored['guideBtn']['pressed'] == 'false'
+              and 'OFF' in restored['guideBtn']['label']
+              and restored['songMetroBtn']['on'] is False and 'OFF' in restored['songMetroBtn']['label'],
               json.dumps(restored, ensure_ascii=False))
         h = await pg.evaluate("document.documentElement.scrollHeight")
         check('復元後（入り口） scrollHeight <= 820', h <= 820, f'top-restored={h}')

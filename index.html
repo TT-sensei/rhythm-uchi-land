@@ -299,6 +299,23 @@
     }
     .ctl-select:focus { outline: 3px solid rgba(14, 165, 233, 0.45); outline-offset: 1px; }
 
+    /* ON/OFFトグルボタン共通（押して切り替える。状態は色と「ON／OFF」の文字で示す） */
+    .toggle-btn {
+      min-height: 44px;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px;
+      border-radius: 12px; border: 2px solid #bae6fd;
+      background: #ffffff; color: #1e3a5f;
+      font-family: inherit; font-size: 13px; font-weight: 800;
+      white-space: nowrap; cursor: pointer;
+      box-shadow: 0 1px 2px rgba(30, 58, 95, 0.10);
+    }
+    .toggle-btn.is-on[data-tone="amber"] { background: #fbbf24; border-color: #f59e0b; color: #1e3a5f; }
+    .toggle-btn.is-on[data-tone="sky"] { background: #0ea5e9; border-color: #0284c7; color: #ffffff; }
+    .toggle-btn.is-on[data-tone="rose"] { background: #f43f5e; border-color: #e11d48; color: #ffffff; }
+    .toggle-btn.is-on[data-tone="emerald"] { background: #10b981; border-color: #059669; color: #ffffff; }
+    .toggle-btn.is-on[data-tone="violet"] { background: #8b5cf6; border-color: #7c3aed; color: #ffffff; }
+
     /* 大きなスタート／ストップボタン（まず押す場所が一目で分かる形） */
     .btn-start-big {
       min-height: 52px;
@@ -704,49 +721,46 @@ img,video{max-width:100%;height:auto}
   </section>
 
   <!-- ===================================================================
-       2. 共通ツールバー（5種類の楽器・テンポ＆プリセット・リズムことばON/OFF）
+       2. 共通ツールバー（楽器・テンポ＆プリセット・音量・リズムことばON/OFFを1行に集約）
        =================================================================== -->
   <section id="toolbarSection" class="hidden w-full max-w-6xl mx-auto px-2.5 sm:px-4 pb-2 relative z-10">
-    <div class="sky-toolbar rounded-2xl px-2.5 py-1.5 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-2">
+    <div class="sky-toolbar rounded-2xl px-2.5 py-1.5 flex flex-wrap items-center gap-2">
       <!-- 楽器えらび（5種類・プルダウン＋アイコン） -->
-      <div class="flex items-center gap-1.5 py-0.5">
-        <label class="ctl-field" for="instrumentSelect">
-          <span class="ctl-label">がっき：</span>
-          <span id="instIconPreview" class="w-9 h-9 inline-block flex-shrink-0" aria-hidden="true"></span>
-          <select id="instrumentSelect" class="ctl-select" aria-label="がっきを えらぶ"></select>
-        </label>
+      <label class="ctl-field" for="instrumentSelect">
+        <span class="ctl-label">がっき：</span>
+        <span id="instIconPreview" class="w-9 h-9 inline-block flex-shrink-0" aria-hidden="true"></span>
+        <select id="instrumentSelect" class="ctl-select" aria-label="がっきを えらぶ"></select>
+      </label>
+
+      <!-- テンポ（60〜120 BPM＋ゆっくり75／ふつう95／はやい115プリセット） -->
+      <div class="flex flex-wrap items-center gap-1.5 bg-sky-50/90 border-2 border-sky-200 rounded-xl px-2.5 py-1">
+        <div class="flex items-center gap-1.5">
+          <span class="text-xs font-extrabold text-[#1e3a5f] whitespace-nowrap">はやさ</span>
+          <input id="tempoSlider" type="range" min="60" max="120" step="1" value="95" class="tempo-range min-w-[76px]" style="width:110px" aria-label="テンポちょうせい">
+          <span id="tempoBadge" class="text-xs font-extrabold text-sky-700 w-[56px] text-right whitespace-nowrap">95 BPM</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <button type="button" data-bpm="75" class="tempo-preset btn-pop px-2 py-0.5 rounded-lg border text-[11px] font-extrabold">🐢 ゆっくり</button>
+          <button type="button" data-bpm="95" class="tempo-preset btn-pop px-2 py-0.5 rounded-lg border text-[11px] font-extrabold">🚶 ふつう</button>
+          <button type="button" data-bpm="115" class="tempo-preset btn-pop px-2 py-0.5 rounded-lg border text-[11px] font-extrabold">🐇 はやい</button>
+        </div>
       </div>
 
-      <!-- テンポ（60〜120 BPM＋ゆっくり75／ふつう95／はやい115）＆リズムことばスイッチ -->
-      <div class="flex flex-wrap items-center justify-between xl:justify-end gap-2 pt-1.5 xl:pt-0 border-t xl:border-t-0 border-sky-200">
-        <div class="flex flex-wrap items-center gap-1.5 bg-sky-50/90 border-2 border-sky-200 rounded-xl px-2.5 py-1 flex-1 sm:flex-initial">
-          <div class="flex items-center gap-1.5 min-w-[156px] flex-1 sm:flex-initial">
-            <span class="text-xs font-extrabold text-[#1e3a5f] whitespace-nowrap">はやさ</span>
-            <input id="tempoSlider" type="range" min="60" max="120" step="1" value="95" class="tempo-range flex-1 min-w-[76px]" aria-label="テンポちょうせい">
-            <span id="tempoBadge" class="text-xs font-extrabold text-sky-700 w-[56px] text-right whitespace-nowrap">95 BPM</span>
-          </div>
-          <div class="flex items-center gap-1">
-            <button type="button" data-bpm="75" class="tempo-preset btn-pop px-2 py-0.5 rounded-lg border text-[11px] font-extrabold">🐢 ゆっくり</button>
-            <button type="button" data-bpm="95" class="tempo-preset btn-pop px-2 py-0.5 rounded-lg border text-[11px] font-extrabold">🚶 ふつう</button>
-            <button type="button" data-bpm="115" class="tempo-preset btn-pop px-2 py-0.5 rounded-lg border text-[11px] font-extrabold">🐇 はやい</button>
-          </div>
-        </div>
-
-        <button id="btnSyllables" type="button"
-          class="btn-pop px-3 py-1.5 rounded-xl border-2 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm whitespace-nowrap">
-          <span>💬</span>
-          <span id="btnSyllablesLabel">リズムことば：ON</span>
+      <!-- 音量・ミュート（マスターゲイン連動） -->
+      <div class="flex items-center gap-1.5 bg-sky-50/90 border-2 border-sky-200 rounded-xl px-2.5 py-1">
+        <button id="btnMute" type="button" style="min-height:44px"
+          class="btn-pop px-2.5 py-1 rounded-lg border-2 font-extrabold text-[11px] whitespace-nowrap bg-white border-sky-200 text-[#1e3a5f]">
+          <span id="btnMuteLabel">🔊 おと：ON</span>
         </button>
-
-        <!-- 音量・ミュート（マスターゲイン連動） -->
-        <div class="flex items-center gap-1.5 bg-sky-50/90 border-2 border-sky-200 rounded-xl px-2.5 py-1">
-          <button id="btnMute" type="button"
-            class="btn-pop px-2.5 py-1 rounded-lg border-2 font-extrabold text-[11px] whitespace-nowrap bg-white border-sky-200 text-[#1e3a5f]">
-            <span id="btnMuteLabel">🔊 おと：ON</span>
-          </button>
-          <input id="volumeSlider" type="range" min="0" max="100" step="1" value="100" class="vol-range" aria-label="おとの 大きさ">
-        </div>
+        <input id="volumeSlider" type="range" min="0" max="100" step="1" value="100" class="vol-range" aria-label="おとの 大きさ">
       </div>
+
+      <!-- リズムことばON/OFF（トグルボタン・ツールバーの右端） -->
+      <button id="btnSyllables" type="button" style="min-height:44px"
+        class="btn-pop px-3 py-1.5 rounded-xl border-2 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm whitespace-nowrap ml-auto">
+        <span>💬</span>
+        <span id="btnSyllablesLabel">リズムことば：ON</span>
+      </button>
     </div>
   </section>
 
@@ -762,7 +776,7 @@ img,video{max-width:100%;height:auto}
          モード1：ためす・つくる（4小節対応＆あわせると完全統一レイアウト）
          =============================================================== -->
     <div id="viewFree" class="mode-view flex-1 flex flex-col gap-2">
-      <!-- 段1：上部コントロールバー（設定はプルダウンに集約し、スタートを大きく目立たせる） -->
+      <!-- 段1：上部コントロールバー（設定はプルダウンとトグルボタンに集約し、スタートを大きく目立たせる） -->
       <div class="sky-card rounded-2xl px-3 py-1.5 flex flex-col gap-1.5">
         <!-- 設定行：ながさ・おてほん・ガイド・メトロノーム・ループ -->
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -785,27 +799,9 @@ img,video{max-width:100%;height:auto}
             </select>
           </label>
           <button id="btnMakerClear" type="button" style="min-height:44px" class="btn-pop bg-white hover:bg-rose-50 border-2 border-rose-300 text-rose-600 font-extrabold text-xs px-2.5 py-1 rounded-xl">🧹 クリア</button>
-          <label class="ctl-field" for="makerGuideSelect">
-            <span class="ctl-label">🥁 ガイド：</span>
-            <select id="makerGuideSelect" class="ctl-select" aria-label="ガイドの おと">
-              <option value="on">ON</option>
-              <option value="off">OFF</option>
-            </select>
-          </label>
-          <label class="ctl-field" for="makerMetroSelect">
-            <span class="ctl-label">⏱️ メトロノーム：</span>
-            <select id="makerMetroSelect" class="ctl-select" aria-label="メトロノーム">
-              <option value="on">ON</option>
-              <option value="off">OFF</option>
-            </select>
-          </label>
-          <label class="ctl-field" for="makerLoopSelect">
-            <span class="ctl-label">🔁 ループ：</span>
-            <select id="makerLoopSelect" class="ctl-select" aria-label="ループ">
-              <option value="on">ON</option>
-              <option value="off">OFF</option>
-            </select>
-          </label>
+          <button id="btnMakerGuide" type="button" class="btn-pop toggle-btn is-on" data-tone="amber" aria-pressed="true">🥁 ガイド：ON</button>
+          <button id="btnMakerMetro" type="button" class="btn-pop toggle-btn is-on" data-tone="sky" aria-pressed="true">⏱️ メトロノーム：ON</button>
+          <button id="btnMakerLoop" type="button" class="btn-pop toggle-btn" data-tone="rose" aria-pressed="false">🔁 ループ：OFF</button>
         </div>
 
         <!-- 操作行：音符パレット＋大きなスタート／ストップ -->
@@ -855,7 +851,7 @@ img,video{max-width:100%;height:auto}
          モード2：まねする（コール＆レスポンス）
          =============================================================== -->
     <div id="viewEcho" class="mode-view hidden flex-1 flex flex-col gap-2">
-      <!-- 段1：上部コントロールバー（設定はプルダウンに集約し、スタートを大きく目立たせる） -->
+      <!-- 段1：上部コントロールバー（設定はプルダウンとトグルボタンに集約し、スタートを大きく目立たせる） -->
       <div class="sky-card rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <label class="ctl-field" for="echoDiffSelect">
@@ -866,13 +862,7 @@ img,video{max-width:100%;height:auto}
               <option value="hard">🌟 むずかしい</option>
             </select>
           </label>
-          <label class="ctl-field" for="echoHintSelect">
-            <span class="ctl-label">がくふヒント：</span>
-            <select id="echoHintSelect" class="ctl-select" aria-label="がくふヒント">
-              <option value="on">👀 みる</option>
-              <option value="off">👂 かくす</option>
-            </select>
-          </label>
+          <button id="btnEchoHint" type="button" class="btn-pop toggle-btn is-on" data-tone="emerald" aria-pressed="true">👀 がくふヒント：ON</button>
           <div id="echoProgress" class="flex items-center gap-1 bg-sky-50 px-2 py-1 rounded-xl border-2 border-sky-200"></div>
         </div>
         <div class="flex flex-wrap items-center gap-2 ml-auto">
@@ -954,34 +944,16 @@ img,video{max-width:100%;height:auto}
          モード3：あわせる（曲に合わせて演奏・ためすつくると完全統一3段構成）
          =============================================================== -->
     <div id="viewSong" class="mode-view hidden flex-1 flex flex-col gap-2">
-      <!-- 段1：上部コントロールバー（設定はプルダウンに集約し、スタートを大きく目立たせる） -->
+      <!-- 段1：上部コントロールバー（設定はプルダウンとトグルボタンに集約し、スタートを大きく目立たせる） -->
       <div class="sky-card rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <label class="ctl-field" for="songSelect">
             <span class="ctl-label">きょく：</span>
             <select id="songSelect" class="ctl-select" aria-label="きょくを えらぶ"></select>
           </label>
-          <label class="ctl-field" for="songMelodySelect">
-            <span class="ctl-label">🎹 メロディ：</span>
-            <select id="songMelodySelect" class="ctl-select" aria-label="メロディ">
-              <option value="on">ON</option>
-              <option value="off">OFF</option>
-            </select>
-          </label>
-          <label class="ctl-field" for="songGuideSelect">
-            <span class="ctl-label">🥁 おてほん：</span>
-            <select id="songGuideSelect" class="ctl-select" aria-label="おてほんの おと">
-              <option value="on">ON</option>
-              <option value="off">OFF</option>
-            </select>
-          </label>
-          <label class="ctl-field" for="songMetroSelect">
-            <span class="ctl-label">⏱️ メトロノーム：</span>
-            <select id="songMetroSelect" class="ctl-select" aria-label="メトロノーム">
-              <option value="on">ON</option>
-              <option value="off">OFF</option>
-            </select>
-          </label>
+          <button id="btnSongMelody" type="button" class="btn-pop toggle-btn is-on" data-tone="violet" aria-pressed="true">🎹 メロディ：ON</button>
+          <button id="btnSongGuide" type="button" class="btn-pop toggle-btn is-on" data-tone="amber" aria-pressed="true">🥁 おてほん：ON</button>
+          <button id="btnSongMetro" type="button" class="btn-pop toggle-btn is-on" data-tone="sky" aria-pressed="true">⏱️ メトロノーム：ON</button>
         </div>
         <div class="flex flex-wrap items-center gap-2 ml-auto">
           <button id="btnSongStart" type="button" class="btn-pop btn-start-big">
@@ -2198,10 +2170,10 @@ img,video{max-width:100%;height:auto}
       const btn = document.getElementById('btnSyllables');
       const lbl = document.getElementById('btnSyllablesLabel');
       if (State.showWords) {
-        btn.className = 'btn-pop px-3 py-1.5 rounded-xl border-2 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm whitespace-nowrap bg-emerald-500 border-emerald-600 text-white';
+        btn.className = 'btn-pop px-3 py-1.5 rounded-xl border-2 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm whitespace-nowrap ml-auto bg-emerald-500 border-emerald-600 text-white';
         lbl.textContent = 'リズムことば：ON';
       } else {
-        btn.className = 'btn-pop px-3 py-1.5 rounded-xl border-2 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm whitespace-nowrap bg-white border-sky-200 text-[#1e3a5f]';
+        btn.className = 'btn-pop px-3 py-1.5 rounded-xl border-2 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm whitespace-nowrap ml-auto bg-white border-sky-200 text-[#1e3a5f]';
         lbl.textContent = 'リズムことば：OFF';
       }
       persistSettings();
@@ -2286,17 +2258,20 @@ img,video{max-width:100%;height:auto}
         showToast('🧹 ぜんぶ ウン（おやすみ）に したよ');
       });
 
-      // 再生オプション（ガイド／メトロノーム／ループ・プルダウン）
-      document.getElementById('makerGuideSelect').addEventListener('change', (e) => {
-        State.makerGuideOn = e.target.value === 'on';
+      // 再生オプション（ガイド／メトロノーム／ループ・トグルボタン）
+      document.getElementById('btnMakerGuide').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        State.makerGuideOn = !State.makerGuideOn;
         updateMakerToggleBtns();
       });
-      document.getElementById('makerMetroSelect').addEventListener('change', (e) => {
-        State.makerMetroOn = e.target.value === 'on';
+      document.getElementById('btnMakerMetro').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        State.makerMetroOn = !State.makerMetroOn;
         updateMakerToggleBtns();
       });
-      document.getElementById('makerLoopSelect').addEventListener('change', (e) => {
-        State.makerLoopOn = e.target.value === 'on';
+      document.getElementById('btnMakerLoop').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        State.makerLoopOn = !State.makerLoopOn;
         updateMakerToggleBtns();
       });
 
@@ -2349,15 +2324,19 @@ img,video{max-width:100%;height:auto}
       });
     }
 
+    // トグルボタンの見た目を State に合わせる（ON／OFFの文字＋色分け＋aria-pressed）
+    function paintToggle(id, on, label) {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.textContent = `${label}：${on ? 'ON' : 'OFF'}`;
+    }
+
     function updateMakerToggleBtns() {
-      // プルダウンの選択状態を State に合わせる
-      const sync = (id, on) => {
-        const el = document.getElementById(id);
-        if (el) el.value = on ? 'on' : 'off';
-      };
-      sync('makerGuideSelect', State.makerGuideOn);
-      sync('makerMetroSelect', State.makerMetroOn);
-      sync('makerLoopSelect', State.makerLoopOn);
+      paintToggle('btnMakerGuide', State.makerGuideOn, '🥁 ガイド');
+      paintToggle('btnMakerMetro', State.makerMetroOn, '⏱️ メトロノーム');
+      paintToggle('btnMakerLoop', State.makerLoopOn, '🔁 ループ');
       persistSettings();
     }
 
@@ -2819,9 +2798,10 @@ img,video{max-width:100%;height:auto}
         renderEchoGrid();
       });
 
-      // がくふヒント（プルダウン）
-      document.getElementById('echoHintSelect').addEventListener('change', (e) => {
-        State.echoShowHint = e.target.value === 'on';
+      // がくふヒント（トグルボタン）
+      document.getElementById('btnEchoHint').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        State.echoShowHint = !State.echoShowHint;
         updateEchoHintBtn();
         renderEchoGrid();
       });
@@ -2865,8 +2845,12 @@ img,video{max-width:100%;height:auto}
     }
 
     function updateEchoHintBtn() {
-      const sel = document.getElementById('echoHintSelect');
-      if (sel) sel.value = State.echoShowHint ? 'on' : 'off';
+      const btn = document.getElementById('btnEchoHint');
+      if (btn) {
+        btn.classList.toggle('is-on', State.echoShowHint);
+        btn.setAttribute('aria-pressed', State.echoShowHint ? 'true' : 'false');
+        btn.textContent = State.echoShowHint ? '👀 がくふヒント：ON' : '👂 がくふヒント：OFF';
+      }
       persistSettings();
     }
 
@@ -3322,17 +3306,20 @@ img,video{max-width:100%;height:auto}
       });
       songSel.addEventListener('change', () => selectSong(songSel.value));
 
-      // メロディ／おてほん／メトロノーム（プルダウン）
-      document.getElementById('songMelodySelect').addEventListener('change', (e) => {
-        State.songMelodyOn = e.target.value === 'on';
+      // メロディ／おてほん／メトロノーム（トグルボタン）
+      document.getElementById('btnSongMelody').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        State.songMelodyOn = !State.songMelodyOn;
         updateSongToggleBtns();
       });
-      document.getElementById('songGuideSelect').addEventListener('change', (e) => {
-        State.songGuideOn = e.target.value === 'on';
+      document.getElementById('btnSongGuide').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        State.songGuideOn = !State.songGuideOn;
         updateSongToggleBtns();
       });
-      document.getElementById('songMetroSelect').addEventListener('change', (e) => {
-        State.songMetroOn = e.target.value === 'on';
+      document.getElementById('btnSongMetro').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        State.songMetroOn = !State.songMetroOn;
         updateSongToggleBtns();
       });
 
@@ -3370,14 +3357,9 @@ img,video{max-width:100%;height:auto}
     }
 
     function updateSongToggleBtns() {
-      // プルダウンの選択状態を State に合わせる
-      const sync = (id, on) => {
-        const el = document.getElementById(id);
-        if (el) el.value = on ? 'on' : 'off';
-      };
-      sync('songMelodySelect', State.songMelodyOn);
-      sync('songGuideSelect', State.songGuideOn);
-      sync('songMetroSelect', State.songMetroOn);
+      paintToggle('btnSongMelody', State.songMelodyOn, '🎹 メロディ');
+      paintToggle('btnSongGuide', State.songGuideOn, '🥁 おてほん');
+      paintToggle('btnSongMetro', State.songMetroOn, '⏱️ メトロノーム');
       persistSettings();
     }
 
