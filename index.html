@@ -337,6 +337,15 @@
       white-space: nowrap; cursor: pointer;
     }
 
+    /* 新しい音符（ンタ＝violet／タウ＝amber）のピル用クラス（埋め込みCSSに無い分の補完） */
+    .bg-violet-500 { background-color: #8b5cf6; }
+    .border-violet-700 { border-color: #6d28d9; }
+    .border-violet-200 { border-color: #ddd6fe; }
+    .hover\:bg-violet-50:hover { background-color: #f5f3ff; }
+    .bg-amber-500 { background-color: #f59e0b; }
+    .border-amber-700 { border-color: #b45309; }
+    .border-amber-200 { border-color: #fde68a; }
+
     /* 音量スライダー */
     .vol-range { width: 84px; accent-color: #0ea5e9; cursor: pointer; }
   </style>
@@ -1087,11 +1096,13 @@ img,video{max-width:100%;height:auto}
     const NoteDefs = {
       tan:  { id: 'tan',  word: 'タン',     sub: '1はく',     beats: 1, color: '#0284c7', pillOn: 'bg-sky-500 border-sky-700 text-white', pillOff: 'bg-white border-sky-200 text-[#1e3a5f] hover:bg-sky-50' },
       tata: { id: 'tata', word: 'タタ',     sub: '2だ',       beats: 1, color: '#e11d48', pillOn: 'bg-rose-500 border-rose-700 text-white', pillOff: 'bg-white border-rose-200 text-[#1e3a5f] hover:bg-rose-50' },
+      nta:  { id: 'nta',  word: 'ンタ',     sub: 'やすんで タ', beats: 1, color: '#7c3aed', pillOn: 'bg-violet-500 border-violet-700 text-white', pillOff: 'bg-white border-violet-200 text-[#1e3a5f] hover:bg-violet-50' },
+      tau:  { id: 'tau',  word: 'タウ',     sub: 'タで やすみ', beats: 1, color: '#d97706', pillOn: 'bg-amber-500 border-amber-700 text-white', pillOff: 'bg-white border-amber-200 text-[#1e3a5f] hover:bg-amber-50' },
       un:   { id: 'un',   word: 'ウン',     sub: 'やすみ',    beats: 1, color: '#64748b', pillOn: 'bg-slate-600 border-slate-800 text-white', pillOff: 'bg-white border-slate-300 text-[#1e3a5f] hover:bg-slate-50' },
       taan: { id: 'taan', word: 'ターアン', sub: '2はく',     beats: 2, color: '#059669', pillOn: 'bg-emerald-500 border-emerald-700 text-white', pillOff: 'bg-white border-emerald-200 text-[#1e3a5f] hover:bg-emerald-50' }
     };
 
-    const NoteCycle = ['tan', 'tata', 'un', 'taan'];
+    const NoteCycle = ['tan', 'tata', 'nta', 'tau', 'un', 'taan'];
 
     function getNoteSVG(type, sizeClass = 'w-10 h-10', strokeColor = '#1e3a5f') {
       switch (type) {
@@ -1122,6 +1133,24 @@ img,video{max-width:100%;height:auto}
               <line x1="42" y1="10" x2="42" y2="52" stroke="${strokeColor}" stroke-width="4.5" stroke-linecap="round"/>
               <ellipse cx="31" cy="54" rx="12.5" ry="9" transform="rotate(-22 31 54)" fill="#ffffff" stroke="${strokeColor}" stroke-width="4.5"/>
               <path d="M55 54 L96 54" stroke="#10b981" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="7 5"/>
+            </svg>`;
+        case 'nta': // 八分休符＋八分音符（ンタ：やすんでから打つ）
+          return `
+            <svg viewBox="0 0 92 72" preserveAspectRatio="xMidYMid meet" class="${sizeClass}" aria-label="はちぶきゅうふと はちぶおんぷ ンタ">
+              <circle cx="20" cy="23" r="5.5" fill="${strokeColor}"/>
+              <line x1="27" y1="18" x2="15" y2="52" stroke="${strokeColor}" stroke-width="4.5" stroke-linecap="round"/>
+              <line x1="72" y1="13" x2="72" y2="52" stroke="${strokeColor}" stroke-width="4.5" stroke-linecap="round"/>
+              <path d="M72 13 C84 16 87 25 83 36 C82 27 78 22 72 21 Z" fill="${strokeColor}"/>
+              <ellipse cx="62.5" cy="54" rx="11.5" ry="8.5" transform="rotate(-22 62.5 54)" fill="${strokeColor}"/>
+            </svg>`;
+        case 'tau': // 八分音符＋八分休符（タウ：打ってから休む）
+          return `
+            <svg viewBox="0 0 92 72" preserveAspectRatio="xMidYMid meet" class="${sizeClass}" aria-label="はちぶおんぷと はちぶきゅうふ タウ">
+              <line x1="30" y1="13" x2="30" y2="52" stroke="${strokeColor}" stroke-width="4.5" stroke-linecap="round"/>
+              <path d="M30 13 C42 16 45 25 41 36 C40 27 36 22 30 21 Z" fill="${strokeColor}"/>
+              <ellipse cx="20.5" cy="54" rx="11.5" ry="8.5" transform="rotate(-22 20.5 54)" fill="${strokeColor}"/>
+              <circle cx="64" cy="23" r="5.5" fill="${strokeColor}"/>
+              <line x1="71" y1="18" x2="59" y2="52" stroke="${strokeColor}" stroke-width="4.5" stroke-linecap="round"/>
             </svg>`;
         case 'hidden': // ヒントかくし用
           return `
@@ -1818,7 +1847,7 @@ img,video{max-width:100%;height:auto}
       if ([1, 2, 4].indexOf(s.makerBars) >= 0) State.makerBars = s.makerBars;
       // 作ったリズム（16拍分）の復元：値とターアンの並びが正しいときだけ取り込む
       if (Array.isArray(s.makerSlots) && s.makerSlots.length === 16 &&
-          s.makerSlots.every(v => ['tan', 'tata', 'un', 'taan', 'taan_cont'].indexOf(v) >= 0)) {
+          s.makerSlots.every(v => ['tan', 'tata', 'nta', 'tau', 'un', 'taan', 'taan_cont'].indexOf(v) >= 0)) {
         const slots = s.makerSlots.slice();
         let ok = true;
         for (let i = 0; i < 16; i++) {
@@ -2307,6 +2336,7 @@ img,video{max-width:100%;height:auto}
         const active = State.makerBrush === key;
         const btn = document.createElement('button');
         btn.type = 'button';
+        btn.style.minHeight = '44px';
         btn.className = `btn-pop px-2.5 py-1 rounded-xl border-2 font-extrabold text-xs flex items-center gap-1.5 shadow-sm ${active ? d.pillOn : d.pillOff}`;
         btn.innerHTML = `
           ${getNoteSVG(key, key === 'taan' ? 'w-7 h-5' : 'w-5 h-5', active ? '#ffffff' : '#1e3a5f')}
@@ -2343,7 +2373,7 @@ img,video{max-width:100%;height:auto}
     /**
      * 楽譜上の拍タップ時の安全な音符配置
      * - 選択中ブラシと違う音符ならブラシを配置
-     * - すでに同じ音符が置かれている場合は次の音符（タン→タタ→ウン→ターアン）に切替
+     * - すでに同じ音符が置かれている場合は次の音符（タン→タタ→ンタ→タウ→ウン→ターアン）に切替
      * - 二分音符（ターアン）は小節内で2拍を確実に占有し、小節末(4拍目)では3〜4拍目へ自然調整
      */
     function editMakerSlot(beatIdx) {
@@ -2392,11 +2422,14 @@ img,video{max-width:100%;height:auto}
       persistSettings();
 
       // 軽い確認音プレビュー
-      if (nextType === 'tan' || nextType === 'taan') {
+      if (nextType === 'tan' || nextType === 'taan' || nextType === 'tau') {
         audio.playInstrument(State.instrument, null, 0.78);
       } else if (nextType === 'tata') {
         audio.playInstrument(State.instrument, null, 0.78);
         setTimeout(() => audio.playInstrument(State.instrument, null, 0.72), 150);
+      } else if (nextType === 'nta') {
+        // ンタは前半が休みなので、少し遅れて1回だけ鳴らす
+        setTimeout(() => audio.playInstrument(State.instrument, null, 0.78), 150);
       }
 
       renderMakerScore();
@@ -2531,10 +2564,12 @@ img,video{max-width:100%;height:auto}
       const hits = [];
       for (let b = 0; b < totalBeats; b++) {
         const s = State.makerSlots[b];
-        if (s === 'tan' || s === 'taan') {
+        if (s === 'tan' || s === 'taan' || s === 'tau') {
           hits.push({ beat: b, cardBeat: b, time: cycleStartTime + b * beatSec, judged: false });
         } else if (s === 'tata') {
           hits.push({ beat: b, cardBeat: b, time: cycleStartTime + b * beatSec, judged: false });
+          hits.push({ beat: b + 0.5, cardBeat: b, time: cycleStartTime + (b + 0.5) * beatSec, judged: false });
+        } else if (s === 'nta') {
           hits.push({ beat: b + 0.5, cardBeat: b, time: cycleStartTime + (b + 0.5) * beatSec, judged: false });
         }
       }
@@ -2626,10 +2661,12 @@ img,video{max-width:100%;height:auto}
               }
               if (State.makerGuideOn) {
                 const s = State.makerSlots[pos];
-                if (s === 'tan' || s === 'taan') {
+                if (s === 'tan' || s === 'taan' || s === 'tau') {
                   audio.playInstrument(State.instrument, t, 0.55);
                 } else if (s === 'tata') {
                   audio.playInstrument(State.instrument, t, 0.55);
+                  audio.playInstrument(State.instrument, t + beatSec * 0.5, 0.5);
+                } else if (s === 'nta') {
                   audio.playInstrument(State.instrument, t + beatSec * 0.5, 0.5);
                 }
               }
@@ -3002,10 +3039,12 @@ img,video{max-width:100%;height:auto}
       Runtime.echoExpected = [];
       for (let b = 0; b < 4; b++) {
         const s = State.echoPattern[b];
-        if (s === 'tan' || s === 'taan') {
+        if (s === 'tan' || s === 'taan' || s === 'tau') {
           Runtime.echoExpected.push({ beat: b, cardBeat: b, timeRel: b * beatSec });
         } else if (s === 'tata') {
           Runtime.echoExpected.push({ beat: b, cardBeat: b, timeRel: b * beatSec });
+          Runtime.echoExpected.push({ beat: b + 0.5, cardBeat: b, timeRel: (b + 0.5) * beatSec });
+        } else if (s === 'nta') {
           Runtime.echoExpected.push({ beat: b + 0.5, cardBeat: b, timeRel: (b + 0.5) * beatSec });
         }
       }
@@ -3020,11 +3059,13 @@ img,video{max-width:100%;height:auto}
       for (let b = 0; b < 4; b++) {
         audio.playMetronome(b === 0, modelStart + b * beatSec);
         const s = State.echoPattern[b];
-        if (s === 'tan' || s === 'taan') {
+        if (s === 'tan' || s === 'taan' || s === 'tau') {
           audio.playInstrument(State.instrument, modelStart + b * beatSec, 0.9);
         } else if (s === 'tata') {
           audio.playInstrument(State.instrument, modelStart + b * beatSec, 0.9);
           audio.playInstrument(State.instrument, modelStart + (b + 0.5) * beatSec, 0.85);
+        } else if (s === 'nta') {
+          audio.playInstrument(State.instrument, modelStart + (b + 0.5) * beatSec, 0.9);
         }
       }
       // 2. カウントイン（1・2・3・4）

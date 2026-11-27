@@ -383,6 +383,76 @@ async def main():
         disp = await pg.evaluate("getComputedStyle(document.getElementById('naviBox')).display")
         check('リロード後もナビ表示が維持', disp != 'none')
 
+        # ---- 新しい音符（ンタ・タウ）：パレット6種・配置・保存と復元・再生タイミング ----
+        await enter_mode(pg, 'free')
+        palette = await pg.evaluate("""() => {
+          const btns = Array.from(document.querySelectorAll('#makerBrushBar button'));
+          return {
+            count: btns.length,
+            heights: btns.map(x => Math.round(x.getBoundingClientRect().height)),
+            text: document.getElementById('makerBrushBar').innerText,
+            cycle: NoteCycle.join(',')
+          };
+        }""")
+        check('音符パレットに6種表示（ンタ・タウ追加）',
+              palette['count'] == 6 and min(palette['heights']) >= 44
+              and palette['cycle'] == 'tan,tata,nta,tau,un,taan'
+              and all(t in palette['text'] for t in ['ンタ', 'やすんで タ', 'タウ', 'タで やすみ']),
+              json.dumps(palette, ensure_ascii=False))
+        h = await pg.evaluate("document.documentElement.scrollHeight")
+        check('新しい音符追加後も scrollHeight <= 820', h <= 820, f'free={h}')
+
+        # 期待ヒットのタイミング実測（ンタ=拍の後半+0.5拍、タウ=拍の前半+0拍）
+        timing = await pg.evaluate("""() => {
+          const keep = State.makerSlots.slice();
+          State.makerSlots.splice(0, 16, 'nta','tau','tan','un',
+            'tan','tan','tan','tan','tan','tan','tan','tan','tan','tan','tan','tan');
+          const hs = buildMakerExpectedHits(1000, 0.6, 4)
+            .map(x => ({ beat: x.beat, dt: Math.round((x.time - 1000) * 1000) / 1000 }));
+          State.makerSlots.splice(0, 16, ...keep);
+          return hs;
+        }""")
+        check('ンタ・タウの期待ヒット位置（ンタ+0.5拍／タウ+0拍）',
+              timing == [{'beat': 0.5, 'dt': 0.3}, {'beat': 1, 'dt': 0.6}, {'beat': 2, 'dt': 1.2}],
+              json.dumps(timing))
+
+        # ンタ・タウを置いて保存されること
+        await pg.evaluate("State.makerBrush = 'nta'; renderMakerBrushes(); editMakerSlot(0);")
+        await pg.evaluate("State.makerBrush = 'tau'; renderMakerBrushes(); editMakerSlot(1);")
+        await pg.wait_for_timeout(200)
+        placed = await pg.evaluate("State.makerSlots.slice(0, 2).join(',')")
+        saved2 = await pg.evaluate("localStorage.getItem('rhythmUchiLand.settings.v1')")
+        sj2 = json.loads(saved2) if saved2 else {}
+        check('ンタ・タウを配置して保存される',
+              placed == 'nta,tau' and sj2.get('makerSlots', [])[:2] == ['nta', 'tau'],
+              f'placed={placed} saved={sj2.get("makerSlots")}')
+        await pg.screenshot(path=f'{SHOTS}/06-nta-tau.png')
+
+        # ンタ・タウを含むリズムで再生が始まること
+        await pg.click('#btnMakerStart')
+        await pg.wait_for_timeout(1500)
+        playing2 = await pg.evaluate("State.makerPlaying")
+        check('ンタ・タウを含むリズムの再生開始', bool(playing2))
+        await pg.click('#btnMakerStop')
+        await pg.wait_for_timeout(300)
+
+        # リロードで ンタ・タウ が復元されること（復元時の検証で弾かれない）
+        await pg.reload()
+        await pg.wait_for_timeout(1500)
+        await pg.click('[data-entry="free"]')
+        await pg.wait_for_timeout(400)
+        restored2 = await pg.evaluate("State.makerSlots.slice(0, 2).join(',')")
+        check('ンタ・タウがリロードで復元される', restored2 == 'nta,tau', f'restored={restored2}')
+        h = await pg.evaluate("document.documentElement.scrollHeight")
+        check('復元後（ためす・つくる） scrollHeight <= 820', h <= 820, f'free-restored={h}')
+        # 後片付け：初期リズムに戻して保存
+        await pg.evaluate("""() => {
+          State.makerSlots = ['tan','tan','tata','tan','tan','tan','taan','taan_cont',
+            'tata','tan','tata','tan','tan','tata','tan','un'];
+          renderMakerScore(); persistSettings();
+        }""")
+        await pg.wait_for_timeout(200)
+
         # 外部リクエスト試行ゼロ（自前サイトの画像を除く）
         check('外部リクエスト試行ゼロ', len(external_attempts) == 0, str(external_attempts[:3]))
         check('自前サイト画像を読込（ナビ＋場面絵）', len(navi_requests) >= 2, f'{len(navi_requests)}件')
