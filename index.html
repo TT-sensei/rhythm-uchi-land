@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>リズムうちランド ♪ しょうがっこう おんがくアプリ</title>
 
   <style>
@@ -276,6 +276,52 @@
     .entry-icon { font-size: 52px; line-height: 1.1; }
     .entry-name { font-size: 22px; font-weight: 800; color: #1e3a5f; line-height: 1.25; }
     .entry-desc { font-size: 13px; font-weight: 700; color: #64748b; line-height: 1.4; text-align: center; }
+
+    /* 回収CSSに無い新規ユーティリティの補完 */
+    .gap-x-3 { column-gap: 0.75rem; }
+    .gap-y-1\.5 { row-gap: 0.375rem; }
+    .pt-0\.5 { padding-top: 0.125rem; }
+    @media (min-width: 640px) {
+      .sm\:p-2\.5 { padding: 0.625rem; }
+    }
+
+    /* 設定プルダウン（select）共通：操作エリアをすっきりまとめる */
+    .ctl-field { display: inline-flex; align-items: center; gap: 6px; }
+    .ctl-label { font-size: 12px; font-weight: 800; color: #1e3a5f; white-space: nowrap; }
+    .ctl-select {
+      min-height: 44px;
+      font-family: inherit;
+      font-size: 13px; font-weight: 800; color: #1e3a5f;
+      background-color: #ffffff;
+      border: 2px solid #bae6fd; border-radius: 12px;
+      padding: 6px 8px;
+      cursor: pointer; max-width: 100%;
+    }
+    .ctl-select:focus { outline: 3px solid rgba(14, 165, 233, 0.45); outline-offset: 1px; }
+
+    /* 大きなスタート／ストップボタン（まず押す場所が一目で分かる形） */
+    .btn-start-big {
+      min-height: 52px;
+      font-size: 17px; font-weight: 800; line-height: 1;
+      color: #ffffff; background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+      border: none; border-bottom: 5px solid #047857; border-radius: 16px;
+      padding: 10px 26px;
+      display: inline-flex; align-items: center; gap: 8px;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.28), 0 6px 14px rgba(16, 185, 129, 0.35);
+      white-space: nowrap; cursor: pointer;
+    }
+    .btn-stop-big {
+      min-height: 52px;
+      font-size: 17px; font-weight: 800; line-height: 1;
+      color: #ffffff; background: linear-gradient(180deg, #fb7185 0%, #f43f5e 100%);
+      border: none; border-bottom: 5px solid #be123c; border-radius: 16px;
+      padding: 10px 26px;
+      display: inline-flex; align-items: center; gap: 8px;
+      white-space: nowrap; cursor: pointer;
+    }
+
+    /* 音量スライダー */
+    .vol-range { width: 84px; accent-color: #0ea5e9; cursor: pointer; }
   </style>
   <!-- Tailwindが生成するCSSを回収して埋め込み（外部読み込みなし） -->
   <style id="tailwind-embedded">
@@ -662,10 +708,13 @@ img,video{max-width:100%;height:auto}
        =================================================================== -->
   <section id="toolbarSection" class="hidden w-full max-w-6xl mx-auto px-2.5 sm:px-4 pb-2 relative z-10">
     <div class="sky-toolbar rounded-2xl px-2.5 py-1.5 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-2">
-      <!-- 楽器えらび（5種類） -->
-      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-        <span class="text-xs font-extrabold text-[#1e3a5f] whitespace-nowrap hidden sm:inline">がっき：</span>
-        <div id="instrumentBar" class="flex items-center gap-1.5 flex-nowrap"></div>
+      <!-- 楽器えらび（5種類・プルダウン＋アイコン） -->
+      <div class="flex items-center gap-1.5 py-0.5">
+        <label class="ctl-field" for="instrumentSelect">
+          <span class="ctl-label">がっき：</span>
+          <span id="instIconPreview" class="w-9 h-9 inline-block flex-shrink-0" aria-hidden="true"></span>
+          <select id="instrumentSelect" class="ctl-select" aria-label="がっきを えらぶ"></select>
+        </label>
       </div>
 
       <!-- テンポ（60〜120 BPM＋ゆっくり75／ふつう95／はやい115）＆リズムことばスイッチ -->
@@ -688,6 +737,15 @@ img,video{max-width:100%;height:auto}
           <span>💬</span>
           <span id="btnSyllablesLabel">リズムことば：ON</span>
         </button>
+
+        <!-- 音量・ミュート（マスターゲイン連動） -->
+        <div class="flex items-center gap-1.5 bg-sky-50/90 border-2 border-sky-200 rounded-xl px-2.5 py-1">
+          <button id="btnMute" type="button"
+            class="btn-pop px-2.5 py-1 rounded-lg border-2 font-extrabold text-[11px] whitespace-nowrap bg-white border-sky-200 text-[#1e3a5f]">
+            <span id="btnMuteLabel">🔊 おと：ON</span>
+          </button>
+          <input id="volumeSlider" type="range" min="0" max="100" step="1" value="100" class="vol-range" aria-label="おとの 大きさ">
+        </div>
       </div>
     </div>
   </section>
@@ -704,50 +762,63 @@ img,video{max-width:100%;height:auto}
          モード1：ためす・つくる（4小節対応＆あわせると完全統一レイアウト）
          =============================================================== -->
     <div id="viewFree" class="mode-view flex-1 flex flex-col gap-2">
-      <!-- 段1：上部コントロールバー -->
-      <div class="sky-card rounded-2xl px-3 py-2 flex flex-col gap-2">
-        <!-- 上行：小節数切替＋プリセットボタン＋スタート／ストップ -->
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <!-- 小節数切替（1 / 2 / 4しょうせつ） -->
-          <div class="flex items-center gap-1.5">
-            <span class="text-xs font-extrabold text-[#1e3a5f] whitespace-nowrap">ながさ：</span>
-            <div class="flex bg-sky-100 p-0.5 rounded-xl border-2 border-sky-200">
-              <button id="btnMakerBars1" type="button" data-bars="1" class="maker-bars-btn btn-pop px-2.5 py-1 rounded-lg text-xs font-extrabold">1しょうせつ</button>
-              <button id="btnMakerBars2" type="button" data-bars="2" class="maker-bars-btn btn-pop px-2.5 py-1 rounded-lg text-xs font-extrabold">2しょうせつ</button>
-              <button id="btnMakerBars4" type="button" data-bars="4" class="maker-bars-btn btn-pop px-2.5 py-1 rounded-lg text-xs font-extrabold">4しょうせつ</button>
-            </div>
-          </div>
-
-          <!-- プリセットパターン＆クリア -->
-          <div class="flex flex-wrap items-center gap-1">
-            <span class="text-xs font-extrabold text-sky-700 mr-0.5 hidden sm:inline">おてほん：</span>
-            <button type="button" data-preset="march" class="maker-preset btn-pop bg-white hover:bg-sky-50 border-2 border-sky-200 text-[#1e3a5f] font-extrabold text-xs px-2.5 py-1 rounded-xl">🥁 マーチ</button>
-            <button type="button" data-preset="skip" class="maker-preset btn-pop bg-white hover:bg-amber-50 border-2 border-amber-300 text-[#1e3a5f] font-extrabold text-xs px-2.5 py-1 rounded-xl">🐇 スキップ</button>
-            <button type="button" data-preset="matsuri" class="maker-preset btn-pop bg-white hover:bg-rose-50 border-2 border-rose-200 text-[#1e3a5f] font-extrabold text-xs px-2.5 py-1 rounded-xl">🏮 おまつり</button>
-            <button type="button" data-preset="random" class="maker-preset btn-pop bg-sky-500 hover:bg-sky-600 border-2 border-sky-600 text-white font-extrabold text-xs px-2.5 py-1 rounded-xl">🎲 ランダム</button>
-            <button id="btnMakerClear" type="button" class="btn-pop bg-white hover:bg-rose-50 border-2 border-rose-300 text-rose-600 font-extrabold text-xs px-2.5 py-1 rounded-xl">🧹 クリア</button>
-          </div>
+      <!-- 段1：上部コントロールバー（設定はプルダウンに集約し、スタートを大きく目立たせる） -->
+      <div class="sky-card rounded-2xl px-3 py-1.5 flex flex-col gap-1.5">
+        <!-- 設定行：ながさ・おてほん・ガイド・メトロノーム・ループ -->
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <label class="ctl-field" for="makerBarsSelect">
+            <span class="ctl-label">ながさ：</span>
+            <select id="makerBarsSelect" class="ctl-select" aria-label="ながさを えらぶ">
+              <option value="1">1しょうせつ</option>
+              <option value="2">2しょうせつ</option>
+              <option value="4">4しょうせつ</option>
+            </select>
+          </label>
+          <label class="ctl-field" for="makerPresetSelect">
+            <span class="ctl-label">おてほん：</span>
+            <select id="makerPresetSelect" class="ctl-select" aria-label="おてほんパターンを えらぶ">
+              <option value="">えらんでね</option>
+              <option value="march">🥁 マーチ</option>
+              <option value="skip">🐇 スキップ</option>
+              <option value="matsuri">🏮 おまつり</option>
+              <option value="random">🎲 ランダム</option>
+            </select>
+          </label>
+          <button id="btnMakerClear" type="button" style="min-height:44px" class="btn-pop bg-white hover:bg-rose-50 border-2 border-rose-300 text-rose-600 font-extrabold text-xs px-2.5 py-1 rounded-xl">🧹 クリア</button>
+          <label class="ctl-field" for="makerGuideSelect">
+            <span class="ctl-label">🥁 ガイド：</span>
+            <select id="makerGuideSelect" class="ctl-select" aria-label="ガイドの おと">
+              <option value="on">ON</option>
+              <option value="off">OFF</option>
+            </select>
+          </label>
+          <label class="ctl-field" for="makerMetroSelect">
+            <span class="ctl-label">⏱️ メトロノーム：</span>
+            <select id="makerMetroSelect" class="ctl-select" aria-label="メトロノーム">
+              <option value="on">ON</option>
+              <option value="off">OFF</option>
+            </select>
+          </label>
+          <label class="ctl-field" for="makerLoopSelect">
+            <span class="ctl-label">🔁 ループ：</span>
+            <select id="makerLoopSelect" class="ctl-select" aria-label="ループ">
+              <option value="on">ON</option>
+              <option value="off">OFF</option>
+            </select>
+          </label>
         </div>
 
-        <!-- 下行：音符パレット（ブラシ）＋再生オプション（おてほん／メトロノーム／ループ）＋スタート／ストップ -->
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-sky-100">
-          <!-- 音符ブラシパレット -->
+        <!-- 操作行：音符パレット＋大きなスタート／ストップ -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5 border-t border-sky-100">
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="text-xs font-extrabold text-[#1e3a5f] whitespace-nowrap">おんぷ：</span>
             <div id="makerBrushBar" class="flex flex-wrap items-center gap-1.5"></div>
           </div>
-
-          <!-- 再生オプション＆スタート／ストップ -->
-          <div class="flex flex-wrap items-center gap-1.5 ml-auto">
-            <button id="btnMakerGuide" type="button" class="btn-pop px-2.5 py-1.5 rounded-xl border-2 text-xs font-extrabold"></button>
-            <button id="btnMakerMetro" type="button" class="btn-pop px-2.5 py-1.5 rounded-xl border-2 text-xs font-extrabold"></button>
-            <button id="btnMakerLoop" type="button" class="btn-pop px-2.5 py-1.5 rounded-xl border-2 text-xs font-extrabold"></button>
-            <button id="btnMakerStart" type="button"
-              class="btn-pop bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-xs sm:text-sm px-4 py-1.5 rounded-xl border-b-4 border-emerald-700 shadow-sm flex items-center gap-1">
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="btnMakerStart" type="button" class="btn-pop btn-start-big">
               <span>▶️</span><span>スタート</span>
             </button>
-            <button id="btnMakerStop" type="button"
-              class="hidden btn-pop bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-xs sm:text-sm px-4 py-1.5 rounded-xl border-b-4 border-rose-700 shadow-sm flex items-center gap-1">
+            <button id="btnMakerStop" type="button" class="hidden btn-pop btn-stop-big">
               <span>⏹️</span><span>ストップ</span>
             </button>
           </div>
@@ -755,7 +826,7 @@ img,video{max-width:100%;height:auto}
       </div>
 
       <!-- 段2：中央スコアカード（あわせると完全同一デザイン・2小節×2段） -->
-      <div class="sky-card rounded-3xl p-2.5 sm:p-3.5 flex-1 flex flex-col justify-between gap-2">
+      <div class="sky-card rounded-3xl p-2 sm:p-2.5 flex-1 flex flex-col justify-between gap-2">
         <div class="flex flex-wrap items-center justify-between gap-2 px-1">
           <div class="flex items-center gap-2">
             <span class="text-sm sm:text-base font-extrabold text-[#1e3a5f]">🎨 じぶんだけの リズムがくふ</span>
@@ -784,26 +855,31 @@ img,video{max-width:100%;height:auto}
          モード2：まねする（コール＆レスポンス）
          =============================================================== -->
     <div id="viewEcho" class="mode-view hidden flex-1 flex flex-col gap-2">
-      <!-- 段1：上部コントロールバー -->
+      <!-- 段1：上部コントロールバー（設定はプルダウンに集約し、スタートを大きく目立たせる） -->
       <div class="sky-card rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-        <!-- 難易度3段階 -->
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-xs font-extrabold text-[#1e3a5f]">なんいど：</span>
-          <button type="button" data-diff="easy" class="echo-diff btn-pop px-2.5 py-1 rounded-xl border-2 text-xs font-extrabold">🌱 かんたん</button>
-          <button type="button" data-diff="normal" class="echo-diff btn-pop px-2.5 py-1 rounded-xl border-2 text-xs font-extrabold">🌻 ふつう</button>
-          <button type="button" data-diff="hard" class="echo-diff btn-pop px-2.5 py-1 rounded-xl border-2 text-xs font-extrabold">🌟 むずかしい</button>
-        </div>
-
-        <!-- ヒント・進捗・スタート／やめる -->
-        <div class="flex flex-wrap items-center gap-2 ml-auto">
-          <button id="btnEchoHint" type="button" class="btn-pop px-2.5 py-1 rounded-xl border-2 text-xs font-extrabold flex items-center gap-1"></button>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <label class="ctl-field" for="echoDiffSelect">
+            <span class="ctl-label">なんいど：</span>
+            <select id="echoDiffSelect" class="ctl-select" aria-label="なんいどを えらぶ">
+              <option value="easy">🌱 かんたん</option>
+              <option value="normal">🌻 ふつう</option>
+              <option value="hard">🌟 むずかしい</option>
+            </select>
+          </label>
+          <label class="ctl-field" for="echoHintSelect">
+            <span class="ctl-label">がくふヒント：</span>
+            <select id="echoHintSelect" class="ctl-select" aria-label="がくふヒント">
+              <option value="on">👀 みる</option>
+              <option value="off">👂 かくす</option>
+            </select>
+          </label>
           <div id="echoProgress" class="flex items-center gap-1 bg-sky-50 px-2 py-1 rounded-xl border-2 border-sky-200"></div>
-          <button id="btnEchoStart" type="button"
-            class="btn-pop bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-xs sm:text-sm px-4 py-1.5 rounded-xl border-b-4 border-emerald-700 shadow-sm flex items-center gap-1">
+        </div>
+        <div class="flex flex-wrap items-center gap-2 ml-auto">
+          <button id="btnEchoStart" type="button" class="btn-pop btn-start-big">
             <span>▶️</span><span>スタート</span>
           </button>
-          <button id="btnEchoStop" type="button"
-            class="hidden btn-pop bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-xs sm:text-sm px-4 py-1.5 rounded-xl border-b-4 border-rose-700 shadow-sm flex items-center gap-1">
+          <button id="btnEchoStop" type="button" class="hidden btn-pop btn-stop-big">
             <span>⏹️</span><span>やめる</span>
           </button>
         </div>
@@ -878,25 +954,40 @@ img,video{max-width:100%;height:auto}
          モード3：あわせる（曲に合わせて演奏・ためすつくると完全統一3段構成）
          =============================================================== -->
     <div id="viewSong" class="mode-view hidden flex-1 flex flex-col gap-2">
-      <!-- 段1：上部コントロールバー -->
-      <div class="sky-card rounded-2xl px-3 py-2 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-2">
-        <!-- 4曲えらび -->
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-xs font-extrabold text-[#1e3a5f]">きょく：</span>
-          <div id="songPicker" class="flex flex-wrap items-center gap-1.5"></div>
+      <!-- 段1：上部コントロールバー（設定はプルダウンに集約し、スタートを大きく目立たせる） -->
+      <div class="sky-card rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <label class="ctl-field" for="songSelect">
+            <span class="ctl-label">きょく：</span>
+            <select id="songSelect" class="ctl-select" aria-label="きょくを えらぶ"></select>
+          </label>
+          <label class="ctl-field" for="songMelodySelect">
+            <span class="ctl-label">🎹 メロディ：</span>
+            <select id="songMelodySelect" class="ctl-select" aria-label="メロディ">
+              <option value="on">ON</option>
+              <option value="off">OFF</option>
+            </select>
+          </label>
+          <label class="ctl-field" for="songGuideSelect">
+            <span class="ctl-label">🥁 おてほん：</span>
+            <select id="songGuideSelect" class="ctl-select" aria-label="おてほんの おと">
+              <option value="on">ON</option>
+              <option value="off">OFF</option>
+            </select>
+          </label>
+          <label class="ctl-field" for="songMetroSelect">
+            <span class="ctl-label">⏱️ メトロノーム：</span>
+            <select id="songMetroSelect" class="ctl-select" aria-label="メトロノーム">
+              <option value="on">ON</option>
+              <option value="off">OFF</option>
+            </select>
+          </label>
         </div>
-
-        <!-- メロディ / おてほん / メトロノーム / スタート・ストップ -->
-        <div class="flex flex-wrap items-center gap-1.5 xl:ml-auto">
-          <button id="btnSongMelody" type="button" class="btn-pop px-2.5 py-1.5 rounded-xl border-2 text-xs font-extrabold"></button>
-          <button id="btnSongGuide" type="button" class="btn-pop px-2.5 py-1.5 rounded-xl border-2 text-xs font-extrabold"></button>
-          <button id="btnSongMetro" type="button" class="btn-pop px-2.5 py-1.5 rounded-xl border-2 text-xs font-extrabold"></button>
-          <button id="btnSongStart" type="button"
-            class="btn-pop bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-xs sm:text-sm px-4 py-1.5 rounded-xl border-b-4 border-emerald-700 shadow-sm flex items-center gap-1">
+        <div class="flex flex-wrap items-center gap-2 ml-auto">
+          <button id="btnSongStart" type="button" class="btn-pop btn-start-big">
             <span>▶️</span><span>スタート</span>
           </button>
-          <button id="btnSongStop" type="button"
-            class="hidden btn-pop bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-xs sm:text-sm px-4 py-1.5 rounded-xl border-b-4 border-rose-700 shadow-sm flex items-center gap-1">
+          <button id="btnSongStop" type="button" class="hidden btn-pop btn-stop-big">
             <span>⏹️</span><span>ストップ</span>
           </button>
         </div>
@@ -1176,8 +1267,26 @@ img,video{max-width:100%;height:auto}
         this.ctx = null;
         this.liveBus = null;
         this.seqBus = null;
+        this.masterGain = null;
+        this.volume = 1;
+        this.muted = false;
         this.noiseBuffer = null;
         this.activeSeqSources = [];
+      }
+
+      // 音量（0〜1）とミュートをマスターゲインへ反映（Ctx未生成でも値を保持）
+      setVolume(v) {
+        this.volume = Math.max(0, Math.min(1, v));
+        if (this.ctx && this.masterGain) {
+          this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.03);
+        }
+      }
+
+      setMuted(m) {
+        this.muted = !!m;
+        if (this.ctx && this.masterGain) {
+          this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.03);
+        }
       }
 
       unlock() {
@@ -1186,9 +1295,13 @@ img,video{max-width:100%;height:auto}
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             this.ctx = new AudioCtx();
 
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = this.muted ? 0 : this.volume;
+            this.masterGain.connect(this.ctx.destination);
+
             this.liveBus = this.ctx.createGain();
             this.liveBus.gain.value = 0.92;
-            this.liveBus.connect(this.ctx.destination);
+            this.liveBus.connect(this.masterGain);
 
             this._resetSeqBus();
             this._buildNoiseBuffer();
@@ -1220,7 +1333,7 @@ img,video{max-width:100%;height:auto}
         }
         this.seqBus = this.ctx.createGain();
         this.seqBus.gain.value = 0.88;
-        this.seqBus.connect(this.ctx.destination);
+        this.seqBus.connect(this.masterGain || this.ctx.destination);
       }
 
       stopScheduled() {
@@ -1239,7 +1352,13 @@ img,video{max-width:100%;height:auto}
       }
 
       _register(node, isSeq) {
-        if (isSeq) this.activeSeqSources.push(node);
+        if (!isSeq) return;
+        this.activeSeqSources.push(node);
+        // 再生が終わった音源は一覧から外し、長時間のループ再生でも参照が蓄積しないようにする
+        node.onended = () => {
+          const idx = this.activeSeqSources.indexOf(node);
+          if (idx !== -1) this.activeSeqSources.splice(idx, 1);
+        };
       }
 
       playInstrument(instId, time = null, vol = 1.0) {
@@ -1526,11 +1645,12 @@ img,video{max-width:100%;height:auto}
     const audio = new RhythmAudioEngine();
 
     /* =========================================================================
-       3. 「あわせる」モード収録曲（4曲・各4小節16拍）
+       3. 「あわせる」モード収録曲（4曲・各16拍。拍子は曲ごとに設定）
        ========================================================================= */
     const Songs = [
       {
         id: 'kaeru',
+        beatsPerMeasure: 4,
         title: 'かえるのうた',
         emoji: '🐸',
         desc: 'タン と ウン の 基本リズムで たのしく たたこう！',
@@ -1549,6 +1669,7 @@ img,video{max-width:100%;height:auto}
       },
       {
         id: 'kirakira',
+        beatsPerMeasure: 4,
         title: 'きらきらぼし',
         emoji: '⭐',
         desc: 'タン と 2はくの ターアン を きれいに のばそう！',
@@ -1567,6 +1688,7 @@ img,video{max-width:100%;height:auto}
       },
       {
         id: 'bunbun',
+        beatsPerMeasure: 2,
         title: 'ぶんぶんぶん',
         emoji: '🐝',
         desc: 'はずむ タタ が いっぱい！ げんきに たたこう！',
@@ -1587,6 +1709,7 @@ img,video{max-width:100%;height:auto}
       },
       {
         id: 'choucho',
+        beatsPerMeasure: 2,
         title: 'ちょうちょう',
         emoji: '🦋',
         desc: 'やさしい ターアン に のって リズムを うとう！',
@@ -1613,6 +1736,8 @@ img,video{max-width:100%;height:auto}
       instrument: 'castanet',
       bpm: 95,
       showWords: true,
+      volume: 1,
+      muted: false,
 
       // モード1：ためす・つくる（初期4しょうせつ＝16拍）
       makerBars: 4,
@@ -1687,7 +1812,10 @@ img,video{max-width:100%;height:auto}
           instrument: State.instrument,
           bpm: State.bpm,
           showWords: State.showWords,
+          volume: State.volume,
+          muted: State.muted,
           makerBars: State.makerBars,
+          makerSlots: State.makerSlots.slice(),
           makerGuideOn: State.makerGuideOn,
           makerMetroOn: State.makerMetroOn,
           makerLoopOn: State.makerLoopOn,
@@ -1711,7 +1839,22 @@ img,video{max-width:100%;height:auto}
       if (typeof s.instrument === 'string' && Instruments.some(x => x.id === s.instrument)) State.instrument = s.instrument;
       if (typeof s.bpm === 'number' && isFinite(s.bpm)) State.bpm = Math.max(60, Math.min(120, Math.round(s.bpm)));
       if (typeof s.showWords === 'boolean') State.showWords = s.showWords;
+      if (typeof s.volume === 'number' && isFinite(s.volume)) State.volume = Math.max(0, Math.min(1, s.volume));
+      if (typeof s.muted === 'boolean') State.muted = s.muted;
+      audio.setVolume(State.volume);
+      audio.setMuted(State.muted);
       if ([1, 2, 4].indexOf(s.makerBars) >= 0) State.makerBars = s.makerBars;
+      // 作ったリズム（16拍分）の復元：値とターアンの並びが正しいときだけ取り込む
+      if (Array.isArray(s.makerSlots) && s.makerSlots.length === 16 &&
+          s.makerSlots.every(v => ['tan', 'tata', 'un', 'taan', 'taan_cont'].indexOf(v) >= 0)) {
+        const slots = s.makerSlots.slice();
+        let ok = true;
+        for (let i = 0; i < 16; i++) {
+          if (slots[i] === 'taan' && slots[i + 1] !== 'taan_cont') ok = false;
+          if (slots[i] === 'taan_cont' && slots[i - 1] !== 'taan') ok = false;
+        }
+        if (ok) State.makerSlots = slots;
+      }
       if (typeof s.makerGuideOn === 'boolean') State.makerGuideOn = s.makerGuideOn;
       if (typeof s.makerMetroOn === 'boolean') State.makerMetroOn = s.makerMetroOn;
       if (typeof s.makerLoopOn === 'boolean') State.makerLoopOn = s.makerLoopOn;
@@ -1909,25 +2052,51 @@ img,video{max-width:100%;height:auto}
       }
     }
 
+    // 音量・ミュート表示の同期
+    function updateVolumeUI() {
+      const slider = document.getElementById('volumeSlider');
+      if (slider) slider.value = Math.round(State.volume * 100);
+      const lbl = document.getElementById('btnMuteLabel');
+      if (lbl) lbl.textContent = State.muted ? '🔇 おと：OFF' : '🔊 おと：ON';
+      const btn = document.getElementById('btnMute');
+      if (btn) {
+        btn.className = State.muted
+          ? 'btn-pop px-2.5 py-1 rounded-lg border-2 font-extrabold text-[11px] whitespace-nowrap bg-rose-500 border-rose-600 text-white'
+          : 'btn-pop px-2.5 py-1 rounded-lg border-2 font-extrabold text-[11px] whitespace-nowrap bg-white border-sky-200 text-[#1e3a5f]';
+      }
+    }
+
     /* =========================================================================
        6. 共通ヘッダー・ツールバー・共通リズムパッド初期化
        ========================================================================= */
     function initCommon() {
-      // 楽器バー生成
-      const bar = document.getElementById('instrumentBar');
-      bar.innerHTML = '';
+      // 楽器セレクト生成（プルダウン＋アイコンプレビュー）
+      const instSel = document.getElementById('instrumentSelect');
+      instSel.innerHTML = '';
       Instruments.forEach(inst => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.dataset.inst = inst.id;
-        btn.className = 'inst-btn btn-pop flex items-center gap-1.5 px-2.5 py-1 rounded-xl border-2 font-extrabold text-xs whitespace-nowrap';
-        btn.innerHTML = `<span class="w-6 h-6 inline-block flex-shrink-0">${inst.svg}</span><span>${inst.name}</span>`;
-        btn.addEventListener('pointerdown', (e) => {
-          e.preventDefault();
-          selectInstrument(inst.id, true);
-        });
-        bar.appendChild(btn);
+        const opt = document.createElement('option');
+        opt.value = inst.id;
+        opt.textContent = inst.name;
+        instSel.appendChild(opt);
       });
+      instSel.addEventListener('change', () => selectInstrument(instSel.value, true));
+
+      // 音量・ミュート（マスターゲイン連動・設定に保存）
+      document.getElementById('btnMute').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        State.muted = !State.muted;
+        audio.unlock();
+        audio.setMuted(State.muted);
+        updateVolumeUI();
+        persistSettings();
+      });
+      document.getElementById('volumeSlider').addEventListener('input', (e) => {
+        State.volume = parseInt(e.target.value, 10) / 100;
+        audio.unlock();
+        audio.setVolume(State.volume);
+        persistSettings();
+      });
+      updateVolumeUI();
 
       // 入り口カード（トップ画面）→ 各モードへ
       document.querySelectorAll('.entry-card').forEach(card => {
@@ -1994,12 +2163,10 @@ img,video{max-width:100%;height:auto}
       State.instrument = instId;
       const inst = Instruments.find(x => x.id === instId) || Instruments[0];
 
-      document.querySelectorAll('.inst-btn').forEach(btn => {
-        const active = btn.dataset.inst === instId;
-        btn.className = active
-          ? 'inst-btn btn-pop flex items-center gap-1.5 px-2.5 py-1 rounded-xl border-2 font-extrabold text-xs whitespace-nowrap bg-sky-500 border-sky-600 text-white shadow-sm'
-          : 'inst-btn btn-pop flex items-center gap-1.5 px-2.5 py-1 rounded-xl border-2 font-extrabold text-xs whitespace-nowrap bg-white border-sky-200 text-[#1e3a5f] hover:bg-sky-50';
-      });
+      const instSel = document.getElementById('instrumentSelect');
+      if (instSel) instSel.value = instId;
+      const iconEl = document.getElementById('instIconPreview');
+      if (iconEl) iconEl.innerHTML = inst.svg;
 
       document.getElementById('dockInstBadge').textContent = inst.name;
       document.getElementById('mainPadIcon').innerHTML = inst.svg;
@@ -2096,46 +2263,40 @@ img,video{max-width:100%;height:auto}
        7. モード1：「ためす・つくる」（最大4小節・16拍＆あわせる統一デザイン）
        ========================================================================= */
     function initFreeMode() {
-      // 小節数切替（1 / 2 / 4しょうせつ）
-      document.querySelectorAll('.maker-bars-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          btn.blur();
-          setMakerBars(parseInt(btn.dataset.bars, 10));
-        });
+      // 小節数切替（1 / 2 / 4しょうせつ・プルダウン）
+      document.getElementById('makerBarsSelect').addEventListener('change', (e) => {
+        setMakerBars(parseInt(e.target.value, 10));
       });
 
       // 音符ブラシパレット生成
       renderMakerBrushes();
 
-      // プリセット＆クリア
-      document.querySelectorAll('.maker-preset').forEach(btn => {
-        btn.addEventListener('click', () => {
-          btn.blur();
-          applyMakerPreset(btn.dataset.preset);
-        });
+      // おてほんパターン（プルダウンで選ぶと適用し、選択肢は「えらんでね」に戻す）
+      document.getElementById('makerPresetSelect').addEventListener('change', (e) => {
+        const kind = e.target.value;
+        e.target.value = '';
+        if (kind) applyMakerPreset(kind);
       });
       document.getElementById('btnMakerClear').addEventListener('click', (e) => {
         e.currentTarget.blur();
         if (State.makerPlaying) stopAllPlayback();
         State.makerSlots = new Array(16).fill('un');
         renderMakerScore();
+        persistSettings();
         showToast('🧹 ぜんぶ ウン（おやすみ）に したよ');
       });
 
-      // 再生オプション（おてほん／メトロノーム／ループ）
-      document.getElementById('btnMakerGuide').addEventListener('click', (e) => {
-        e.currentTarget.blur();
-        State.makerGuideOn = !State.makerGuideOn;
+      // 再生オプション（ガイド／メトロノーム／ループ・プルダウン）
+      document.getElementById('makerGuideSelect').addEventListener('change', (e) => {
+        State.makerGuideOn = e.target.value === 'on';
         updateMakerToggleBtns();
       });
-      document.getElementById('btnMakerMetro').addEventListener('click', (e) => {
-        e.currentTarget.blur();
-        State.makerMetroOn = !State.makerMetroOn;
+      document.getElementById('makerMetroSelect').addEventListener('change', (e) => {
+        State.makerMetroOn = e.target.value === 'on';
         updateMakerToggleBtns();
       });
-      document.getElementById('btnMakerLoop').addEventListener('click', (e) => {
-        e.currentTarget.blur();
-        State.makerLoopOn = !State.makerLoopOn;
+      document.getElementById('makerLoopSelect').addEventListener('change', (e) => {
+        State.makerLoopOn = e.target.value === 'on';
         updateMakerToggleBtns();
       });
 
@@ -2157,12 +2318,8 @@ img,video{max-width:100%;height:auto}
     function setMakerBars(bars) {
       if (State.makerPlaying) stopAllPlayback();
       State.makerBars = bars;
-      document.querySelectorAll('.maker-bars-btn').forEach(btn => {
-        const active = parseInt(btn.dataset.bars, 10) === bars;
-        btn.className = active
-          ? 'maker-bars-btn btn-pop px-2.5 py-1 rounded-lg text-xs font-extrabold bg-sky-500 text-white shadow-sm'
-          : 'maker-bars-btn btn-pop px-2.5 py-1 rounded-lg text-xs font-extrabold text-[#1e3a5f] hover:bg-white/70';
-      });
+      const sel = document.getElementById('makerBarsSelect');
+      if (sel) sel.value = String(bars);
       renderMakerScore();
       persistSettings();
     }
@@ -2178,7 +2335,10 @@ img,video{max-width:100%;height:auto}
         btn.className = `btn-pop px-2.5 py-1 rounded-xl border-2 font-extrabold text-xs flex items-center gap-1.5 shadow-sm ${active ? d.pillOn : d.pillOff}`;
         btn.innerHTML = `
           ${getNoteSVG(key, key === 'taan' ? 'w-7 h-5' : 'w-5 h-5', active ? '#ffffff' : '#1e3a5f')}
-          <span>${d.word}</span>
+          <span style="display:flex;flex-direction:column;align-items:flex-start;line-height:1;">
+            <span>${d.word}</span>
+            <span style="font-size:9px;font-weight:700;opacity:0.78;margin-top:3px;">${d.sub}</span>
+          </span>
         `;
         btn.addEventListener('click', () => {
           btn.blur();
@@ -2190,13 +2350,14 @@ img,video{max-width:100%;height:auto}
     }
 
     function updateMakerToggleBtns() {
-      const setBtn = (el, on, onCls, label) => {
-        el.className = `btn-pop px-2.5 py-1.5 rounded-xl border-2 text-xs font-extrabold ${on ? onCls : 'bg-white border-sky-200 text-[#1e3a5f]'}`;
-        el.textContent = `${label}：${on ? 'ON' : 'OFF'}`;
+      // プルダウンの選択状態を State に合わせる
+      const sync = (id, on) => {
+        const el = document.getElementById(id);
+        if (el) el.value = on ? 'on' : 'off';
       };
-      setBtn(document.getElementById('btnMakerGuide'), State.makerGuideOn, 'bg-amber-400 border-amber-500 text-[#1e3a5f]', '🥁 おてほん');
-      setBtn(document.getElementById('btnMakerMetro'), State.makerMetroOn, 'bg-sky-500 border-sky-600 text-white', '⏱️ メトロノーム');
-      setBtn(document.getElementById('btnMakerLoop'),  State.makerLoopOn,  'bg-rose-500 border-rose-600 text-white', '🔁 ループ');
+      sync('makerGuideSelect', State.makerGuideOn);
+      sync('makerMetroSelect', State.makerMetroOn);
+      sync('makerLoopSelect', State.makerLoopOn);
       persistSettings();
     }
 
@@ -2248,6 +2409,8 @@ img,video{max-width:100%;height:auto}
         }
         State.makerSlots[beatIdx] = nextType;
       }
+
+      persistSettings();
 
       // 軽い確認音プレビュー
       if (nextType === 'tan' || nextType === 'taan') {
@@ -2307,6 +2470,7 @@ img,video{max-width:100%;height:auto}
       }
 
       renderMakerScore();
+      persistSettings();
     }
 
     // 「あわせる」と完全に統一されたスコアカード描画（1 / 2 / 4小節対応）
@@ -2493,6 +2657,12 @@ img,video{max-width:100%;height:auto}
             }
           }
 
+          // 過ぎた拍の予約記録を切り捨て（ループ再生で Set が増え続けないように）
+          const pruneBefore = Math.floor(totalBeatFloat);
+          Runtime.makerScheduledBeats.forEach(b => {
+            if (b < pruneBefore) Runtime.makerScheduledBeats.delete(b);
+          });
+
           // ループ周回が切り替わったときの判定リセット
           const curCycle = Math.floor(totalBeatFloat / totalBeats);
           if (State.makerLoopOn && curCycle > Runtime.makerCycleIdx) {
@@ -2635,24 +2805,23 @@ img,video{max-width:100%;height:auto}
        8. モード2：「まねする」（おてほんを きく → カウントイン → きみの ばん！）
        ========================================================================= */
     function initEchoMode() {
-      document.querySelectorAll('.echo-diff').forEach(btn => {
-        btn.addEventListener('click', () => {
-          btn.blur();
-          if (State.echoActive) {
-            showToast('ゲームを やめてから なんいどを かえてね！');
-            return;
-          }
-          State.echoDiff = btn.dataset.diff;
-          State.echoPattern = pickEchoPattern(State.echoDiff);
-          Runtime.echoCardEval = {};
-          updateEchoDiffBtns();
-          renderEchoGrid();
-        });
+      // なんいど（プルダウン）。ゲーム中は変更できない
+      document.getElementById('echoDiffSelect').addEventListener('change', (e) => {
+        if (State.echoActive) {
+          showToast('ゲームを やめてから なんいどを かえてね！');
+          e.target.value = State.echoDiff;
+          return;
+        }
+        State.echoDiff = e.target.value;
+        State.echoPattern = pickEchoPattern(State.echoDiff);
+        Runtime.echoCardEval = {};
+        updateEchoDiffBtns();
+        renderEchoGrid();
       });
 
-      document.getElementById('btnEchoHint').addEventListener('click', (e) => {
-        e.currentTarget.blur();
-        State.echoShowHint = !State.echoShowHint;
+      // がくふヒント（プルダウン）
+      document.getElementById('echoHintSelect').addEventListener('change', (e) => {
+        State.echoShowHint = e.target.value === 'on';
         updateEchoHintBtn();
         renderEchoGrid();
       });
@@ -2690,24 +2859,14 @@ img,video{max-width:100%;height:auto}
     }
 
     function updateEchoDiffBtns() {
-      document.querySelectorAll('.echo-diff').forEach(btn => {
-        const on = btn.dataset.diff === State.echoDiff;
-        btn.className = on
-          ? 'echo-diff btn-pop px-2.5 py-1 rounded-xl border-2 text-xs font-extrabold bg-rose-500 border-rose-600 text-white shadow-sm'
-          : 'echo-diff btn-pop px-2.5 py-1 rounded-xl border-2 text-xs font-extrabold bg-white border-sky-200 text-[#1e3a5f] hover:bg-rose-50';
-      });
+      const sel = document.getElementById('echoDiffSelect');
+      if (sel) sel.value = State.echoDiff;
       persistSettings();
     }
 
     function updateEchoHintBtn() {
-      const btn = document.getElementById('btnEchoHint');
-      if (State.echoShowHint) {
-        btn.className = 'btn-pop px-2.5 py-1 rounded-xl border-2 text-xs font-extrabold flex items-center gap-1 bg-sky-100 border-sky-300 text-[#1e3a5f]';
-        btn.innerHTML = '<span>👀</span><span>がくふヒント：みる</span>';
-      } else {
-        btn.className = 'btn-pop px-2.5 py-1 rounded-xl border-2 text-xs font-extrabold flex items-center gap-1 bg-indigo-500 border-indigo-600 text-white';
-        btn.innerHTML = '<span>👂</span><span>がくふヒント：かくす</span>';
-      }
+      const sel = document.getElementById('echoHintSelect');
+      if (sel) sel.value = State.echoShowHint ? 'on' : 'off';
       persistSettings();
     }
 
@@ -3152,34 +3311,28 @@ img,video{max-width:100%;height:auto}
        9. モード3：「あわせる」（曲に合わせて演奏・ためすつくると完全同一構成）
        ========================================================================= */
     function initSongMode() {
-      const picker = document.getElementById('songPicker');
-      picker.innerHTML = '';
+      // 曲えらび（プルダウン）
+      const songSel = document.getElementById('songSelect');
+      songSel.innerHTML = '';
       Songs.forEach(s => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.dataset.song = s.id;
-        btn.className = 'song-pick btn-pop px-2.5 py-1 rounded-xl border-2 text-xs font-extrabold flex items-center gap-1';
-        btn.innerHTML = `<span>${s.emoji}</span><span>${s.title}</span>`;
-        btn.addEventListener('click', () => {
-          btn.blur();
-          selectSong(s.id);
-        });
-        picker.appendChild(btn);
+        const opt = document.createElement('option');
+        opt.value = s.id;
+        opt.textContent = `${s.emoji} ${s.title}`;
+        songSel.appendChild(opt);
       });
+      songSel.addEventListener('change', () => selectSong(songSel.value));
 
-      document.getElementById('btnSongMelody').addEventListener('click', (e) => {
-        e.currentTarget.blur();
-        State.songMelodyOn = !State.songMelodyOn;
+      // メロディ／おてほん／メトロノーム（プルダウン）
+      document.getElementById('songMelodySelect').addEventListener('change', (e) => {
+        State.songMelodyOn = e.target.value === 'on';
         updateSongToggleBtns();
       });
-      document.getElementById('btnSongGuide').addEventListener('click', (e) => {
-        e.currentTarget.blur();
-        State.songGuideOn = !State.songGuideOn;
+      document.getElementById('songGuideSelect').addEventListener('change', (e) => {
+        State.songGuideOn = e.target.value === 'on';
         updateSongToggleBtns();
       });
-      document.getElementById('btnSongMetro').addEventListener('click', (e) => {
-        e.currentTarget.blur();
-        State.songMetroOn = !State.songMetroOn;
+      document.getElementById('songMetroSelect').addEventListener('change', (e) => {
+        State.songMetroOn = e.target.value === 'on';
         updateSongToggleBtns();
       });
 
@@ -3206,12 +3359,8 @@ img,video{max-width:100%;height:auto}
       State.songId = id;
       const song = getActiveSong();
 
-      document.querySelectorAll('.song-pick').forEach(btn => {
-        const on = btn.dataset.song === id;
-        btn.className = on
-          ? 'song-pick btn-pop px-2.5 py-1 rounded-xl border-2 text-xs font-extrabold flex items-center gap-1 bg-emerald-500 border-emerald-600 text-white shadow-sm'
-          : 'song-pick btn-pop px-2.5 py-1 rounded-xl border-2 text-xs font-extrabold flex items-center gap-1 bg-white border-sky-200 text-[#1e3a5f] hover:bg-emerald-50';
-      });
+      const songSel = document.getElementById('songSelect');
+      if (songSel) songSel.value = id;
 
       document.getElementById('songHeading').innerHTML = `<span>${song.emoji}</span><span>${song.title}</span>`;
       document.getElementById('songSub').textContent = song.desc;
@@ -3221,60 +3370,86 @@ img,video{max-width:100%;height:auto}
     }
 
     function updateSongToggleBtns() {
-      const setBtn = (el, on, onCls, label) => {
-        el.className = `btn-pop px-2.5 py-1.5 rounded-xl border-2 text-xs font-extrabold ${on ? onCls : 'bg-white border-sky-200 text-[#1e3a5f]'}`;
-        el.textContent = `${label}：${on ? 'ON' : 'OFF'}`;
+      // プルダウンの選択状態を State に合わせる
+      const sync = (id, on) => {
+        const el = document.getElementById(id);
+        if (el) el.value = on ? 'on' : 'off';
       };
-      setBtn(document.getElementById('btnSongMelody'), State.songMelodyOn, 'bg-rose-500 border-rose-600 text-white', '🎹 メロディ');
-      setBtn(document.getElementById('btnSongGuide'),  State.songGuideOn,  'bg-amber-400 border-amber-500 text-[#1e3a5f]', '🥁 おてほん');
-      setBtn(document.getElementById('btnSongMetro'),  State.songMetroOn,  'bg-sky-500 border-sky-600 text-white', '⏱️ メトロノーム');
+      sync('songMelodySelect', State.songMelodyOn);
+      sync('songGuideSelect', State.songGuideOn);
+      sync('songMetroSelect', State.songMetroOn);
       persistSettings();
     }
 
-    // 2小節×2段のSVG楽譜＋リズムことば＋ひらがな歌詞（ためすつくると完全統一デザイン）
+    // SVG楽譜＋リズムことば＋ひらがな歌詞（曲の拍子に合わせて小節を区切る）
+    // 4/4の曲は 2小節×2段、2/4の曲は 4小節×2段（各16拍ぶん）
     function renderSongScore() {
       const song = getActiveSong();
       const wrap = document.getElementById('songScoreGrid');
       wrap.innerHTML = '';
 
+      const bpm = song.beatsPerMeasure || 4;
+      const totalMeasures = 16 / bpm;
+      const perRow = totalMeasures / 2;
+
+      // 曲データを拍順のフラットなカード一覧（開始拍つき）に直す
+      const flat = [];
+      let cursor = 0;
+      song.measures.forEach(m => {
+        m.forEach(item => {
+          flat.push({ item, beat: cursor });
+          cursor += item.type === 'taan' ? 2 : 1;
+        });
+      });
+
       for (let row = 0; row < 2; row++) {
         const line = document.createElement('div');
         line.className = 'flex items-stretch gap-1.5 sm:gap-2 staff-lines py-1.5 px-1 rounded-xl border border-sky-100';
 
+        // 拍子記号（1段目）または段マーク
         const left = document.createElement('div');
         left.className = 'w-6 sm:w-7 flex-shrink-0 flex flex-col items-center justify-center font-extrabold text-[#1e3a5f] leading-none';
         left.innerHTML = row === 0
-          ? '<span class="text-xs sm:text-sm">4</span><span class="border-t-2 border-[#1e3a5f] w-3.5 my-0.5"></span><span class="text-xs sm:text-sm">4</span>'
+          ? `<span class="text-xs sm:text-sm">${bpm}</span><span class="border-t-2 border-[#1e3a5f] w-3.5 my-0.5"></span><span class="text-xs sm:text-sm">4</span>`
           : '<span class="text-xs text-sky-400">2だん</span>';
         line.appendChild(left);
 
         const pair = document.createElement('div');
-        pair.className = 'flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2';
+        pair.className = bpm === 2
+          ? 'flex-1 flex gap-2'
+          : 'flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2';
 
-        for (let mOff = 0; mOff < 2; mOff++) {
-          const mIdx = row * 2 + mOff;
-          const measureItems = song.measures[mIdx];
+        for (let mOff = 0; mOff < perRow; mOff++) {
+          const mIdx = row * perRow + mOff;
+          const mStart = mIdx * bpm;
+          const items = flat.filter(f => f.beat >= mStart && f.beat < mStart + bpm);
+          const isLastMeasure = mIdx === totalMeasures - 1;
           const barBox = document.createElement('div');
-          const barLine = mIdx === 3
+          const barLine = isLastMeasure
             ? 'border-r-4 border-double border-[#1e3a5f] pr-2'
             : 'sm:border-r-2 border-sky-300 sm:pr-2';
-          barBox.className = `relative pt-3.5 ${barLine}`;
+          barBox.className = `relative pt-3.5 ${barLine}` + (bpm === 2 ? ' flex-1' : '');
 
+          // 小節番号バッジ
           const mBadge = document.createElement('span');
           mBadge.className = 'absolute top-0 left-1 text-[10px] font-extrabold text-sky-600 bg-sky-50 border border-sky-200 px-1.5 rounded-md leading-tight';
           mBadge.textContent = `${mIdx + 1}`;
           barBox.appendChild(mBadge);
 
           const grid = document.createElement('div');
-          grid.className = 'grid grid-cols-4 gap-1.5';
+          if (bpm === 2) {
+            grid.className = 'grid gap-1.5';
+            grid.style.gridTemplateColumns = 'repeat(2, minmax(0, 1fr))';
+          } else {
+            grid.className = 'grid grid-cols-4 gap-1.5';
+          }
 
-          let beatCursor = mIdx * 4;
-          measureItems.forEach(item => {
+          items.forEach(({ item, beat }) => {
             const d = NoteDefs[item.type];
             const span = item.type === 'taan' ? 2 : 1;
             const card = document.createElement('div');
-            card.id = `sCard_${beatCursor}`;
-            card.dataset.beat = beatCursor;
+            card.id = `sCard_${beat}`;
+            card.dataset.beat = beat;
             card.className = `beat-slot ${span === 2 ? 'col-span-2' : 'col-span-1'} rounded-xl border-2 border-sky-200 bg-white/95 py-1 px-0.5 flex flex-col items-center justify-center min-h-[78px] sm:min-h-[86px] relative`;
             card.innerHTML = `
               <span class="sc-badge hidden absolute -top-2 -right-1 w-5 h-5 rounded-full items-center justify-center text-[10px] font-extrabold shadow"></span>
@@ -3283,7 +3458,6 @@ img,video{max-width:100%;height:auto}
               <span class="text-xs font-extrabold text-[#1e3a5f] bg-sky-50 rounded-md px-1.5 mt-0.5 leading-snug">${item.lyric}</span>
             `;
             grid.appendChild(card);
-            beatCursor += span;
           });
 
           barBox.appendChild(grid);
@@ -3345,10 +3519,11 @@ img,video{max-width:100%;height:auto}
       for (let i = 0; i < 4; i++) {
         audio.playMetronome(i === 0, countStart + i * beatSec);
       }
-      // 2. 本編メトロノーム
+      // 2. 本編メトロノーム（強拍は曲の拍子に合わせる）
       if (State.songMetroOn) {
+        const bpm = song.beatsPerMeasure || 4;
         for (let b = 0; b < 16; b++) {
-          audio.playMetronome((b % 4) === 0, musicStart + b * beatSec);
+          audio.playMetronome((b % bpm) === 0, musicStart + b * beatSec);
         }
       }
       // 3. おてほんリズム
